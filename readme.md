@@ -34,7 +34,7 @@ pip install -r requirements.txt
 Ensure PostgreSQL is running, then create the database:
 
 ```sh
-psql -U glosys -c "CREATE DATABASE starwards;"
+psql -U user-name -c "CREATE DATABASE starwards;"
 ```
 
 Run migrations using Alembic:
