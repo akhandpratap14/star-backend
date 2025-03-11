@@ -13,9 +13,7 @@ class UserRegisterSchema:
         username: Optional[str] = Form(None, max_length=150),
         mobile_number: str = Form(None, max_length=150),
         company: Optional[str] = Form(None, max_length=150),
-        type: Literal["admin", "seller", "customer"] = Form(
-            ...
-        ),  # Ensuring valid user types
+        type: Literal["admin", "seller", "customer"] = Form(...),
     ):
         self.email = email
         self.password = password
