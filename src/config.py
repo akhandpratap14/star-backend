@@ -47,6 +47,9 @@ class GlobalSettings(BaseSettings):
     # Password Reset Token Expire
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # admin
+    ADMIN_SECRET_KEY: str = "adGVsupOZ34wxPyDLNBi2firqQWRDl1B"
+
     APP_BASE_URL: str = os.environ.get("APP_BASE_URL", "http://localhost:3000")
 
     # redis for caching

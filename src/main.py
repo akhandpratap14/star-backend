@@ -9,6 +9,9 @@ import redis.asyncio as aioredis
 from src.database import engine, redis_pool
 from fastapi_limiter import FastAPILimiter
 from contextlib import asynccontextmanager
+from sqladmin import Admin
+from src.admin.admin import admin_models
+from src.admin.authentication_backend import authentication_backend
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +30,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
 app.mount("/static", StaticFiles(directory="src/static"), name="static")
+
+admin = Admin(app, engine, authentication_backend=authentication_backend)
+
 allowed_origins = settings.ALLOWED_ORIGINS.split(",")
 
 
@@ -59,3 +66,6 @@ app.add_middleware(
 )
 
 add_pagination(app)
+
+for model in admin_models:
+    admin.add_view(model)
