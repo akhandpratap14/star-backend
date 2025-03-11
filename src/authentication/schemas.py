@@ -1,20 +1,17 @@
-from dataclasses import Field
+from pydantic import BaseModel, UUID4, EmailStr, Field
 from typing import Optional
-
-from pydantic import UUID4, EmailStr, field_validator
-from database import BaseModel
 
 
 class UserLoginResponseSchema(BaseModel):
-    guid: UUID4 = Field(..., serialization_alias="guid")
+    uuid: UUID4 = Field(..., alias="uuid")
     username: Optional[str] = None
     email: EmailStr
     first_name: str
     last_name: str
     company: str
     mobile_number: str
-    user_image: str | None
-    settings: dict
+    user_image: Optional[str] = None
+    type: str
 
     class Config:
         from_attributes = True

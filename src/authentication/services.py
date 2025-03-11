@@ -6,7 +6,7 @@ from src.models import User
 from sqlalchemy import select, or_, func
 import asyncio
 
-from utility.utils import verify_password
+from src.utility.utils import verify_password
 
 
 async def authenticate_user(
