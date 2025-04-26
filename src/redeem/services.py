@@ -10,6 +10,7 @@ from src.models import (
     Transaction,
     User,
 )
+from src.utility.utils import generate_transaction_reference
 
 
 async def create_redeem_request(
@@ -27,11 +28,15 @@ async def create_redeem_request(
     transaction = Transaction(
         customer_id=current_user.id,
         merchant_id=redeem_data.merchant_id,
-        item_offer="",
+        description=(
+            redeem_data.description if redeem_data.description else "Redeem Request"
+        ),
         bill_id=None,
         coins_earned=0,
         coins_redeemed=redeem_data.redeem_amount,
         redeem_request_id=redeem.id,
+        transaction_reference=generate_transaction_reference(),
+        merchant_coin_id=redeem.merchant_coin_id,
     )
     db.add(transaction)
 

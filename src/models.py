@@ -104,6 +104,10 @@ class MerchantCoin(BaseModel):
     symbol: Mapped[str] = mapped_column(String(10))
     image: Mapped[Optional[str]] = mapped_column(String(1048))
 
+    transactions: Mapped[List["Transaction"]] = relationship(
+        "Transaction", back_populates="merchant_coin"
+    )
+
 
 class Bill(BaseModel):
     __tablename__ = "bills"
@@ -140,9 +144,15 @@ class Transaction(BaseModel):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    merchant_coin_id: Mapped[int] = mapped_column(
+        ForeignKey("merchant_coins.id"), nullable=False
+    )
     coins_redeemed: Mapped[int] = mapped_column(Integer, default=0)
     coins_earned: Mapped[int] = mapped_column(Integer, default=0)
-    item_offer: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(String(255), nullable=True)
+    transaction_reference: Mapped[str] = mapped_column(
+        String(25), unique=True, nullable=False
+    )
     bill_id: Mapped[int] = mapped_column(
         ForeignKey("bills.id"), unique=True, nullable=True
     )
@@ -155,6 +165,9 @@ class Transaction(BaseModel):
     )
     redeem_request: Mapped["RedeemRequest"] = relationship(
         "RedeemRequest", back_populates="transaction", uselist=False
+    )
+    merchant_coin: Mapped["MerchantCoin"] = relationship(
+        "MerchantCoin", back_populates="transactions"
     )
 
 

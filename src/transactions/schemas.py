@@ -1,15 +1,18 @@
+from datetime import datetime
 from pydantic import BaseModel
 from typing import Optional
 
 
 class TransactionOutForCustomer(BaseModel):
     id: int
-    merchant_id: int
+    description: Optional[str] = None
     coins_redeemed: int
     coins_earned: int
-    item_offer: str
-    bill_id: Optional[int]
-    redeem_request_id: Optional[int]
+    coin_name: str
+    coin_symbol: str
+    updated_at: datetime
+    status: str
+    transaction_reference: str
 
     class Config:
         from_attribute = True

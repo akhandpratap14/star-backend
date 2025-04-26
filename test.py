@@ -1,7 +1,9 @@
 import asyncio
 from datetime import datetime
 
+import time
 from uuid import uuid4
+import uuid
 from src.database import async_session_maker
 from src.models import (
     CustomerWallet,
@@ -231,6 +233,12 @@ async def add_dummy_merchant_details():
         print("Dummy rewards added ✅")
 
 
+def generate_transaction_reference() -> str:
+    timestamp = str(int(time.time() * 1000))[-6:]
+    unique_part = uuid.uuid4().hex[:4].upper()
+    return f"TRX{timestamp}{unique_part}"
+
+
 # Run the function
 if __name__ == "__main__":
-    asyncio.run(add_dummy_merchant_details())
+    asyncio.run(generate_transaction_reference())

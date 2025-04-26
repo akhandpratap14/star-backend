@@ -16,7 +16,7 @@ async def show_transactions(
     current_user=Depends(get_current_user),
 ):
     try:
-        res = await get_all_transactions(db, filter_by, current_user)
+        res = await get_all_transactions(db, current_user, filter_by)
         return res
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

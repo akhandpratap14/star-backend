@@ -11,9 +11,10 @@ class BillStatus(str, Enum):
 
 
 class BillCreate(BaseModel):
-    customer_id: int = Field(..., gt=0)
     merchant_id: int = Field(..., gt=0)
+    merchant_coin_id: int
     bill_image: str
+    description: Optional[str] = None
     bill_amount: int
 
 

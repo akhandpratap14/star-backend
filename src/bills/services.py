@@ -5,6 +5,7 @@ from src.models import Bill, BillStatus, Transaction, User
 from src.bills.schemas import BillCreate, BillResponse, BillUpdate
 from datetime import datetime
 from src.models import CustomerWallet
+from src.utility.utils import generate_transaction_reference
 
 
 def calculate_coins(bill_amount: float) -> int:
@@ -31,10 +32,12 @@ async def create_bill(
     transaction = Transaction(
         customer_id=bill.customer_id,
         merchant_id=bill.merchant_id,
-        item_offer="Bill Submission",
+        description=bill.description if bill.description else "Bill Submitted",
         bill_id=bill.id,
         coins_earned=coins_earned,
         coins_redeemed=0,
+        transaction_reference=generate_transaction_reference(),
+        merchant_coin_id=bill.merchant_coin_id,
     )
     db.add(transaction)
     await db.commit()
