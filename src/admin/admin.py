@@ -13,7 +13,6 @@ class UserAdmin(ModelView, model=User):
         User.username,
         User.uuid,
         User.user_image,
-        User.company,
         User.mobile_number,
         User.type,
         User.is_deleted,

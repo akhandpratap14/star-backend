@@ -1,0 +1,48 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from typing import List
+from src.dependencies import get_current_user
+from src.database import get_async_session
+from src.models import User
+from src.bills import services
+from src.bills.schemas import BillCreate, BillUpdate, BillResponse
+
+bill_router = APIRouter(tags=["Bills"])
+
+
+@bill_router.post("/bills", response_model=BillResponse, summary="Create a bill")
+async def create_bill(
+    bill_data: BillCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    try:
+        return await services.create_bill(db, bill_data, current_user)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@bill_router.get("/bills", response_model=List[BillResponse], summary="List bills")
+async def list_bills(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    try:
+        return await services.get_all_bills(db, current_user)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@bill_router.put(
+    "/bills/{bill_id}", response_model=BillResponse, summary="Update a bill"
+)
+async def update_bill(
+    bill_id: int,
+    bill_data: BillUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    try:
+        return await services.update_bill(db, bill_id, bill_data, current_user)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

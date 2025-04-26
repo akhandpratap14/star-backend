@@ -1,3 +1,4 @@
+import enum
 from sqlalchemy import Column, Integer, String
 from src.database import BaseModel, RemoveBaseFieldsMixin, metadata
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -22,6 +23,18 @@ from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
 
+class BillStatus(enum.Enum):
+    pending = "pending"
+    approved = "approved"
+    discard = "discard"
+
+
+class RedeemRequestStatus(enum.Enum):
+    pending = "pending"
+    approved = "approved"
+    discard = "discard"
+
+
 class User(BaseModel):
     __tablename__ = "users"
     __mapper_args__ = {"polymorphic_on": "type", "polymorphic_identity": "user"}
@@ -35,7 +48,6 @@ class User(BaseModel):
     username: Mapped[Optional[str]] = mapped_column(
         String(150), unique=True, nullable=True
     )
-    company: Mapped[str] = mapped_column(String(150), default="")
     email = Column(String, unique=True, index=True)
     mobile_number = Column(String, unique=True, index=True)
     password: Mapped[str] = mapped_column(String(128))
@@ -43,6 +55,10 @@ class User(BaseModel):
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False)
     user_image: Mapped[str] = mapped_column(String(1048), nullable=True)
     type: Mapped[str] = mapped_column(String(50), nullable=False)
+
+    merchant_profile = relationship(
+        "MerchantProfile", back_populates="user", uselist=False  # one-to-one
+    )
 
     # Indexes
     __table_args__ = (
@@ -67,3 +83,104 @@ class Seller(User):
 
 class Customer(User):
     __mapper_args__ = {"polymorphic_identity": "customer"}
+
+
+class MerchantProfile(BaseModel):
+    __tablename__ = "merchant_profiles"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    store_name: Mapped[str] = mapped_column(String(255))
+
+    user = relationship("User", back_populates="merchant_profile")
+
+
+class MerchantCoin(BaseModel):
+    __tablename__ = "merchant_coins"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    coin_name: Mapped[str] = mapped_column(String(100))  # Example: "AKHAND-COIN"
+    symbol: Mapped[str] = mapped_column(String(10))
+    image: Mapped[Optional[str]] = mapped_column(String(1048))
+
+
+class Bill(BaseModel):
+    __tablename__ = "bills"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    bill_image: Mapped[str] = mapped_column(String(1048))
+    bill_amount: Mapped[int] = mapped_column(Integer)
+    status: Mapped[BillStatus] = mapped_column(
+        Enum(BillStatus), default=BillStatus.pending
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.utcnow
+    )
+
+    transaction: Mapped["Transaction"] = relationship(
+        "Transaction", back_populates="bill", uselist=False
+    )
+
+
+class CustomerWallet(BaseModel):
+    __tablename__ = "customer_wallets"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    total_coins: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Transaction(BaseModel):
+    __tablename__ = "transactions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    coins_redeemed: Mapped[int] = mapped_column(Integer, default=0)
+    coins_earned: Mapped[int] = mapped_column(Integer, default=0)
+    item_offer: Mapped[str] = mapped_column(String(255))
+    bill_id: Mapped[int] = mapped_column(
+        ForeignKey("bills.id"), unique=True, nullable=True
+    )
+    redeem_request_id: Mapped[int] = mapped_column(
+        ForeignKey("redeem_request.id"), unique=True, nullable=True
+    )
+
+    bill: Mapped["Bill"] = relationship(
+        "Bill", back_populates="transaction", uselist=False
+    )
+    redeem_request: Mapped["RedeemRequest"] = relationship(
+        "RedeemRequest", back_populates="transaction", uselist=False
+    )
+
+
+class Reward(BaseModel):
+    __tablename__ = "rewards"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    rewards_name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[Optional[str]] = mapped_column(String(1048))
+    required_coins: Mapped[int] = mapped_column(Integer)
+    url: Mapped[Optional[str]] = mapped_column(String(1048))
+
+
+class RedeemRequest(BaseModel):
+
+    __tablename__ = "redeem_request"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    redeem_amount: Mapped[int] = mapped_column(Integer)
+    status: Mapped[BillStatus] = mapped_column(
+        Enum(RedeemRequestStatus), default=RedeemRequestStatus.pending
+    )
+
+    transaction: Mapped["Transaction"] = relationship(
+        "Transaction", back_populates="redeem_request", uselist=False
+    )

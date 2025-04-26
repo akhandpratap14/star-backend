@@ -1,4 +1,4 @@
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.authentication.services import get_user_by_login_identifier
 from src.database import get_async_session, redis_pool
@@ -10,11 +10,13 @@ import redis.asyncio as aioredis
 
 
 async def get_current_user(
+    response: Response,
     access_token: Annotated[str | None, Cookie()],
     db_session: AsyncSession = Depends(get_async_session),
     is_superUser: bool = False,
 ) -> User:
     try:
+
         # Check Acccess Token
         if not access_token:
             raise HTTPException(
@@ -22,12 +24,11 @@ async def get_current_user(
                 detail="Could not validate credentials",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-
         # Decode jwt
         payload = jwt.decode(
             access_token,
             settings.JWT_ACCESS_SECRET_KEY,
-            algorithm=settings.ENCRYPTION_ALGORITHM,
+            algorithms=settings.ENCRYPTION_ALGORITHM,
         )
 
         # Extract Info decoded payload
@@ -41,14 +42,32 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
     except jwt.ExpiredSignatureError:
+        response.delete_cookie(
+            key="access_token", secure=True, httponly=True, samesite="none"
+        )
+        response.delete_cookie(
+            key="refresh_token", secure=True, httponly=True, samesite="none"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
         )
     except jwt.InvalidTokenError:
+        response.delete_cookie(
+            key="access_token", secure=True, httponly=True, samesite="none"
+        )
+        response.delete_cookie(
+            key="refresh_token", secure=True, httponly=True, samesite="none"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Access Token"
         )
     except jwt.PyJWTError:
+        response.delete_cookie(
+            key="access_token", secure=True, httponly=True, samesite="none"
+        )
+        response.delete_cookie(
+            key="refresh_token", secure=True, httponly=True, samesite="none"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -56,7 +75,7 @@ async def get_current_user(
         )
 
     user: User | None = await get_user_by_login_identifier(
-        db_session, login_identifier=login_identifier
+        db_session, user_info=login_identifier
     )
 
     if not user or user.is_deleted:

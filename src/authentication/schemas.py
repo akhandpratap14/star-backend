@@ -8,7 +8,6 @@ class UserLoginResponseSchema(BaseModel):
     email: EmailStr
     first_name: str
     last_name: str
-    company: str
     mobile_number: str
     user_image: Optional[str] = None
     type: str
