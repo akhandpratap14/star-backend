@@ -19,7 +19,7 @@ async def create_bill(
     coins_earned = calculate_coins(bill_data.bill_amount)
 
     bill = Bill(
-        customer_id=bill_data.customer_id,
+        customer_id=current_user.id,
         merchant_id=bill_data.merchant_id,
         bill_image=bill_data.bill_image,
         bill_amount=bill_data.bill_amount,
@@ -32,12 +32,13 @@ async def create_bill(
     transaction = Transaction(
         customer_id=bill.customer_id,
         merchant_id=bill.merchant_id,
-        description=bill.description if bill.description else "Bill Submitted",
+        description="Bill Submitted",
         bill_id=bill.id,
         coins_earned=coins_earned,
         coins_redeemed=0,
         transaction_reference=generate_transaction_reference(),
-        merchant_coin_id=bill.merchant_coin_id,
+        merchant_coin_id=1,
+        tag="earning",
     )
     db.add(transaction)
     await db.commit()
@@ -73,7 +74,7 @@ async def update_bill(
     if current_user.type == "seller" and bill.merchant_id != current_user.id:
         raise HTTPException(status_code=403, detail="Unauthorized")
 
-    update_fields = bill_data.model_dump(exclude_unset=True)
+    update_fields = bill_data.model_dump(exclude_unset=True, mode="python")
 
     if current_user.type == "customer":
         allowed_fields = {"bill_image", "bill_amount"}
@@ -93,7 +94,7 @@ async def update_bill(
 
     if (
         current_user.type == "seller"
-        and update_fields.get("status") == BillStatus.approved
+        and BillStatus(update_fields.get("status")) is BillStatus.approved
     ):
         await update_customer_wallet(
             db=db,
@@ -130,3 +131,21 @@ async def update_customer_wallet(
     wallet.total_coins += coins_to_add
 
     await db.commit()
+
+
+async def get_bill_by_id(
+    db: AsyncSession, bill_id: int, current_user: User
+) -> BillResponse:
+    query = select(Bill).where(Bill.id == bill_id)
+    result = await db.execute(query)
+    bill = result.scalar_one_or_none()
+
+    if not bill:
+        raise HTTPException(status_code=404, detail="Bill not found")
+
+    if current_user.type == "customer" and bill.customer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    if current_user.type == "seller" and bill.merchant_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+
+    return BillResponse.model_validate(bill)

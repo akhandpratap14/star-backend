@@ -28,15 +28,14 @@ async def create_redeem_request(
     transaction = Transaction(
         customer_id=current_user.id,
         merchant_id=redeem_data.merchant_id,
-        description=(
-            redeem_data.description if redeem_data.description else "Redeem Request"
-        ),
+        description="Redeem Request",
         bill_id=None,
         coins_earned=0,
         coins_redeemed=redeem_data.redeem_amount,
         redeem_request_id=redeem.id,
         transaction_reference=generate_transaction_reference(),
-        merchant_coin_id=redeem.merchant_coin_id,
+        merchant_coin_id=1,
+        tag="spent",
     )
     db.add(transaction)
 

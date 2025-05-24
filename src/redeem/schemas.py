@@ -8,7 +8,6 @@ class RedeemRequestCreate(BaseModel):
     merchant_id: int
     redeem_amount: int
     merchant_coin_id: int
-    description: Optional[str] = None
 
 
 class RedeemRequestUpdate(BaseModel):

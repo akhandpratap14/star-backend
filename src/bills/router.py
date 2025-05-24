@@ -46,3 +46,17 @@ async def update_bill(
         return await services.update_bill(db, bill_id, bill_data, current_user)
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@bill_router.get(
+    "/bills/{bill_id}", response_model=BillResponse, summary="Get bill by ID"
+)
+async def get_bill_by_id(
+    bill_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    try:
+        return await services.get_bill_by_id(db, bill_id, current_user)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

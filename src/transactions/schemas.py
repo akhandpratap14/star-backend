@@ -12,6 +12,7 @@ class TransactionOutForCustomer(BaseModel):
     coin_symbol: str
     updated_at: datetime
     status: str
+    tag: str
     transaction_reference: str
 
     class Config:

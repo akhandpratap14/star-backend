@@ -1,0 +1,73 @@
+version: "3.12"
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: starwards-backend
+    environment:
+      - ENVIRONMENT=development
+      - REDIS_HOST=starwards-redis
+      - REDIS_PORT=6379
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=glosys
+      - DB_PASSWORD=apple
+      - DB_NAME=starwards
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/src
+    depends_on:
+      - db
+    networks:
+      - starwards-net
+    command: uvicorn src.main:app --host=0.0.0.0 --port=8001 --reload
+
+  db:
+    image: postgres:15-alpine
+    container_name: starwards-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: glosys
+      POSTGRES_PASSWORD: apple
+      POSTGRES_DB: starwards
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+      - postgres_data:/var/lib/postgresql/data/
+    networks:
+      - starwards-net
+    command: ["postgres", "-c", "log_statement=all"] # show logs
+
+  redis-service:
+    image: redis
+    container_name: starwards-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - starwards-net
+
+  pgadmin:
+    container_name: starwards-pgadmin
+    image: dpage/pgadmin4
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "7070:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - starwards-net
+
+networks:
+  starwards-net:
+    external: true
+
+volumes:
+  postgres_data:
+  pgadmin_data:

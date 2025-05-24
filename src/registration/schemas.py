@@ -12,7 +12,7 @@ class UserRegisterSchema:
         last_name: str = Form(max_length=150),
         username: Optional[str] = Form(None, max_length=150),
         mobile_number: str = Form(None, max_length=150),
-        company: Optional[str] = Form(None, max_length=150),
+        # company: Optional[str] = Form(None, max_length=150),
         type: Literal["admin", "seller", "customer"] = Form(...),
     ):
         self.email = email
@@ -20,7 +20,7 @@ class UserRegisterSchema:
         self.first_name = first_name
         self.last_name = last_name
         self.mobile_number = mobile_number
-        self.company = company
+        # self.company = company
         self.type = type
         self.username = (
             username or f"{self.first_name.lower()}_{self.last_name.lower()}"
@@ -33,7 +33,7 @@ class UserRegisterResponseSchema(BaseModel):
     email: EmailStr
     first_name: str
     last_name: str
-    company: Optional[str] = None
+    # company: Optional[str] = None
     mobile_number: str
     user_image: Optional[str] = None
     type: Literal["admin", "seller", "customer"]

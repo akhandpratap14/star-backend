@@ -19,15 +19,15 @@ async def get_all_transactions(
         )
     )
 
-    if filter_by == "bill":
+    if filter_by == "earning":
         query = query.where(
-            and_(Transaction.customer_id == user.id, Transaction.bill_id.isnot(None))
+            and_(Transaction.customer_id == user.id, Transaction.tag == "earning")
         )
-    elif filter_by == "redeem":
+    elif filter_by == "spent":
         query = query.where(
             and_(
                 Transaction.customer_id == user.id,
-                Transaction.redeem_request_id.isnot(None),
+                Transaction.tag == "spent",
             )
         )
     else:
@@ -43,9 +43,48 @@ async def get_all_transactions(
             coins_redeemed=transaction.coins_redeemed,
             coins_earned=transaction.coins_earned,
             coin_name=merchant_coin.coin_name,
+            tag=transaction.tag,
             coin_symbol=merchant_coin.symbol,
             updated_at=transaction.updated_at,
             status=get_transaction_status(transaction),
+            transaction_reference=transaction.transaction_reference,
+        )
+        for transaction, merchant_coin in records
+    ]
+
+
+async def get_transactions_by_merchant_id_for_customer(
+    db: AsyncSession, current_user: User, merchant_id: int
+) -> List[TransactionOutForCustomer]:
+    query = (
+        select(Transaction, MerchantCoin)
+        .join(MerchantCoin, Transaction.merchant_coin_id == MerchantCoin.id)
+        .where(
+            and_(
+                Transaction.customer_id == current_user.id,
+                Transaction.merchant_id == merchant_id,
+            )
+        )
+        .options(
+            selectinload(Transaction.bill),
+            selectinload(Transaction.redeem_request),
+        )
+    )
+
+    result = await db.execute(query)
+    records = result.all()
+
+    return [
+        TransactionOutForCustomer(
+            id=transaction.id,
+            description=transaction.description,
+            coins_redeemed=transaction.coins_redeemed,
+            coins_earned=transaction.coins_earned,
+            coin_name=merchant_coin.coin_name,
+            coin_symbol=merchant_coin.symbol,
+            updated_at=transaction.updated_at,
+            status=get_transaction_status(transaction),
+            tag=transaction.tag,
             transaction_reference=transaction.transaction_reference,
         )
         for transaction, merchant_coin in records

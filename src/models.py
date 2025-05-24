@@ -57,7 +57,7 @@ class User(BaseModel):
     type: Mapped[str] = mapped_column(String(50), nullable=False)
 
     merchant_profile = relationship(
-        "MerchantProfile", back_populates="user", uselist=False  # one-to-one
+        "MerchantProfile", back_populates="user", uselist=False
     )
 
     # Indexes
@@ -77,36 +77,100 @@ class Admin(User):
     __mapper_args__ = {"polymorphic_identity": "admin"}
 
 
-class Seller(User):
-    __mapper_args__ = {"polymorphic_identity": "seller"}
+class CustomerSeller(BaseModel):
+    __tablename__ = "customer_seller"
+
+    customer_id = Column(ForeignKey("users.id"), primary_key=True)
+    seller_id = Column(ForeignKey("users.id"), primary_key=True)
+    added_on = Column(DateTime, default=datetime.utcnow)
+
+    customer = relationship(
+        "Customer",
+        back_populates="seller_associations",
+        foreign_keys=[customer_id],
+    )
+    seller = relationship(
+        "Seller",
+        back_populates="customer_associations",
+        foreign_keys=[seller_id],
+    )
 
 
 class Customer(User):
     __mapper_args__ = {"polymorphic_identity": "customer"}
+
+    seller_associations = relationship(
+        "CustomerSeller",
+        back_populates="customer",
+        foreign_keys="CustomerSeller.customer_id",
+    )
+    sellers = relationship(
+        "Seller",
+        secondary=CustomerSeller.__table__,  # 👈 Fix here
+        primaryjoin="Customer.id==CustomerSeller.customer_id",
+        secondaryjoin="Seller.id==CustomerSeller.seller_id",
+        viewonly=True,
+    )
+
+
+class Seller(User):
+    __mapper_args__ = {"polymorphic_identity": "seller"}
+
+    customer_associations = relationship(
+        "CustomerSeller",
+        back_populates="seller",
+        foreign_keys="CustomerSeller.seller_id",
+    )
+    customers = relationship(
+        "Customer",
+        secondary=CustomerSeller.__table__,  # 👈 Fix here
+        primaryjoin="Seller.id==CustomerSeller.seller_id",
+        secondaryjoin="Customer.id==CustomerSeller.customer_id",
+        viewonly=True,
+    )
 
 
 class MerchantProfile(BaseModel):
     __tablename__ = "merchant_profiles"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    merchant_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), unique=True, index=True
+    )
     store_name: Mapped[str] = mapped_column(String(255))
 
     user = relationship("User", back_populates="merchant_profile")
+
+    merchant_coin = relationship(
+        "MerchantCoin",
+        primaryjoin="MerchantProfile.merchant_id == foreign(MerchantCoin.merchant_id)",
+        uselist=False,
+    )
 
 
 class MerchantCoin(BaseModel):
     __tablename__ = "merchant_coins"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    coin_name: Mapped[str] = mapped_column(String(100))  # Example: "AKHAND-COIN"
+    merchant_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), unique=True, index=True
+    )
+    coin_name: Mapped[str] = mapped_column(String(100))
     symbol: Mapped[str] = mapped_column(String(10))
     image: Mapped[Optional[str]] = mapped_column(String(1048))
 
     transactions: Mapped[List["Transaction"]] = relationship(
         "Transaction", back_populates="merchant_coin"
     )
+
+
+class CustomerWallet(BaseModel):
+    __tablename__ = "customer_wallets"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    total_coins: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Bill(BaseModel):
@@ -129,15 +193,6 @@ class Bill(BaseModel):
     )
 
 
-class CustomerWallet(BaseModel):
-    __tablename__ = "customer_wallets"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    total_coins: Mapped[int] = mapped_column(Integer, default=0)
-
-
 class Transaction(BaseModel):
     __tablename__ = "transactions"
 
@@ -150,6 +205,7 @@ class Transaction(BaseModel):
     coins_redeemed: Mapped[int] = mapped_column(Integer, default=0)
     coins_earned: Mapped[int] = mapped_column(Integer, default=0)
     description: Mapped[str] = mapped_column(String(255), nullable=True)
+    tag: Mapped[str] = mapped_column(String(10), nullable=True)
     transaction_reference: Mapped[str] = mapped_column(
         String(25), unique=True, nullable=False
     )
@@ -190,10 +246,27 @@ class RedeemRequest(BaseModel):
     merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     redeem_amount: Mapped[int] = mapped_column(Integer)
-    status: Mapped[BillStatus] = mapped_column(
+    status: Mapped[RedeemRequestStatus] = mapped_column(
         Enum(RedeemRequestStatus), default=RedeemRequestStatus.pending
     )
 
     transaction: Mapped["Transaction"] = relationship(
         "Transaction", back_populates="redeem_request", uselist=False
+    )
+
+
+class CustomerMerchantLink(BaseModel):
+    __tablename__ = "customer_merchant_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+
+    __table_args__ = (
+        Index(
+            "uq_customer_merchant",
+            "customer_id",
+            "merchant_id",
+            unique=True,
+        ),
     )

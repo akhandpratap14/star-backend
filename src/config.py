@@ -104,14 +104,18 @@ LOGGING_CONFIG: dict = {
     },
     "handlers": {
         "default": {
-            "level": settings.LOG_LEVEL,
+            "level": getattr(settings, "LOG_LEVEL", logging.INFO),
             "formatter": "standard",
             "class": "logging.StreamHandler",
             "stream": "ext://sys.stdout",  # Default is stderr
         },
     },
     "loggers": {
-        "": {"handlers": ["default"], "level": settings.LOG_LEVEL, "propagate": False},
+        "": {
+            "handlers": ["default"],
+            "level": getattr(settings, "LOG_LEVEL", logging.INFO),
+            "propagate": False,
+        },
         "uvicorn": {
             "handlers": ["default"],
             "level": logging.ERROR,

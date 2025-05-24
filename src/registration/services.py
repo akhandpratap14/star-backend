@@ -28,7 +28,7 @@ async def create_user(
         last_name=user_schema.last_name,
         username=user_schema.username,
         mobile_number=user_schema.mobile_number,
-        company=user_schema.company,
+        # company=user_schema.company,
         type=user_schema.type,
     )
 
