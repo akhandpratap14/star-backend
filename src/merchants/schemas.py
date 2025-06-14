@@ -9,14 +9,14 @@ class MerchantCoinResponse(BaseModel):
     image: Optional[str] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class CustomerWalletResponse(BaseModel):
     total_coins: int
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class AddSellerRequest(BaseModel):
@@ -30,4 +30,4 @@ class MerchantProfileResponse(BaseModel):
     customer_wallet: CustomerWalletResponse
 
     class Config:
-        orm_mode = True
+        from_attributes = True

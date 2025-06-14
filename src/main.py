@@ -5,8 +5,9 @@ from src.config import LOGGING_CONFIG, settings
 from src.routers import routers
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_pagination import add_pagination
-import redis.asyncio as aioredis
-from src.database import engine, redis_pool
+
+# import redis.asyncio as aioredis
+from src.database import engine
 from fastapi_limiter import FastAPILimiter
 from contextlib import asynccontextmanager
 from sqladmin import Admin
@@ -21,8 +22,8 @@ async def lifespan(app: FastAPI):
     """Lifecycle event manager for startup and shutdown."""
     logger.info("Application is starting...")
 
-    redis = aioredis.Redis(connection_pool=redis_pool)
-    await FastAPILimiter.init(redis)
+    # redis = aioredis.Redis(connection_pool=redis_pool)
+    # await FastAPILimiter.init(redis)
 
     yield  # Everything before `yield` runs at startup, everything after runs at shutdown.
 

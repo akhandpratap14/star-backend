@@ -9,14 +9,17 @@ from fastapi import (
 )
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-import redis.asyncio as aioredis
+
+# import redis.asyncio as aioredis
 from src.authentication.utils import create_access_token, create_refresh_token
 from src.database import get_async_session
-from src.dependencies import get_cache
+
+# from src.dependencies import get_cache
 from src.models import User
 from src.registration.schemas import UserRegisterResponseSchema, UserRegisterSchema
 from src.registration.services import create_user, get_user_by_email_or_username
-from src.utility.utils import clear_cache_for_all_users
+
+# from src.utility.utils import clear_cache_for_all_users
 
 
 registration_router = APIRouter(tags=["Registration"])
@@ -25,9 +28,9 @@ registration_router = APIRouter(tags=["Registration"])
 @registration_router.post("/register", summary="Register User")
 async def register_user(
     response: Response,
-    background_tasks: BackgroundTasks,
+    # background_tasks: BackgroundTasks,
     db_session: AsyncSession = Depends(get_async_session),
-    cache: aioredis.Redis = Depends(get_cache),
+    # cache: aioredis.Redis = Depends(get_cache),
     user_schema: UserRegisterSchema = Depends(UserRegisterSchema),
 ):
 
@@ -62,5 +65,5 @@ async def register_user(
             secure=True,
         )
         register_response = UserRegisterResponseSchema.model_validate(user)
-        await clear_cache_for_all_users(cache)
+        # await clear_cache_for_all_users(cache)
         return register_response

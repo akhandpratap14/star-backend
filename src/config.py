@@ -53,12 +53,12 @@ class GlobalSettings(BaseSettings):
     APP_BASE_URL: str = os.environ.get("APP_BASE_URL", "http://localhost:3000")
 
     # redis for caching
-    REDIS_CACHE_ENABLED: bool = True
-    REDIS_HOST: str = ""
-    REDIS_PORT: str | int = 6379
-    REDIS_PASSWORD: str | None = ""
-    REDIS_CACHE_EXPIRATION_SECONDS: int = 60 * 30
-    REDIS_DB: int = 0
+    # REDIS_CACHE_ENABLED: bool = True
+    # REDIS_HOST: str = ""
+    # REDIS_PORT: str | int = 6379
+    # REDIS_PASSWORD: str | None = ""
+    # REDIS_CACHE_EXPIRATION_SECONDS: int = 60 * 30
+    # REDIS_DB: int = 0
 
     # static files
     STATIC_HOST: str = "http://localhost:8000"

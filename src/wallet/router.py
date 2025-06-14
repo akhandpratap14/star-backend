@@ -9,8 +9,9 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.database import get_async_session
 from src.models import User
-from src.dependencies import get_cache, get_current_user
-import redis.asyncio as aioredis
+from src.dependencies import get_current_user
+
+# import redis.asyncio as aioredis
 
 from src.wallet.services import get_current_user_wallet
 

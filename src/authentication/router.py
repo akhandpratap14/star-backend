@@ -10,7 +10,7 @@ from src.authentication.services import (
     update_user_last_login,
 )
 from src.authentication.utils import create_access_token, create_refresh_token
-from src.dependencies import get_cache, get_current_user
+from src.dependencies import get_current_user
 from src.database import get_async_session
 from fastapi.security import OAuth2PasswordRequestForm
 from src.models import User
@@ -25,7 +25,8 @@ from fastapi import (
     status,
 )
 from src.config import settings
-import redis.asyncio as aioredis
+
+# import redis.asyncio as aioredis
 
 auth_router = APIRouter(tags=["Authentication"])
 

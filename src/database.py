@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import AsyncGenerator
 
-import redis.asyncio as aioredis
+# import redis.asyncio as aioredis
 
 from sqlalchemy import Boolean, DateTime, MetaData, func
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -55,13 +55,13 @@ async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
-def create_redis_pool():
-    return aioredis.ConnectionPool(
-        host=settings.REDIS_HOST,
-        port=settings.REDIS_PORT,
-        password=settings.REDIS_PASSWORD,
-        db=settings.REDIS_DB,
-    )
+# def create_redis_pool():
+#     return aioredis.ConnectionPool(
+#         host=settings.REDIS_HOST,
+#         port=settings.REDIS_PORT,
+#         password=settings.REDIS_PASSWORD,
+#         db=settings.REDIS_DB,
+#     )
 
 
-redis_pool = create_redis_pool()
+# redis_pool = create_redis_pool()

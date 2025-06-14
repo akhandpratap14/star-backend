@@ -1,5 +1,6 @@
 from passlib.context import CryptContext
-import redis.asyncio as aioredis
+
+# import redis.asyncio as aioredis
 import uuid
 import time
 
@@ -14,10 +15,10 @@ def get_hashed_password(password: str) -> str:
     return password_context.hash(password)
 
 
-async def clear_cache_for_all_users(cache: aioredis.Redis):
-    keys_found = cache.scan_iter(match="*all_users")
-    async for key in keys_found:
-        await cache.delete(key)
+# async def clear_cache_for_all_users(cache: aioredis.Redis):
+#     keys_found = cache.scan_iter(match="*all_users")
+#     async for key in keys_found:
+#         await cache.delete(key)
 
 
 def generate_transaction_reference() -> str:

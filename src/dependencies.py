@@ -1,12 +1,13 @@
 from fastapi import Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.authentication.services import get_user_by_login_identifier
-from src.database import get_async_session, redis_pool
+from src.database import get_async_session
 from typing import Annotated, Optional
 from src.models import User
 import jwt
 from src.config import settings
-import redis.asyncio as aioredis
+
+# import redis.asyncio as aioredis
 
 
 async def get_current_user(
@@ -94,12 +95,12 @@ async def get_current_user(
     return user
 
 
-async def get_cache_setting():
-    return settings.REDIS_CACHE_ENABLED
+# async def get_cache_setting():
+#     return settings.REDIS_CACHE_ENABLED
 
 
-async def get_cache() -> aioredis.Redis:
-    return aioredis.Redis(connection_pool=redis_pool)
+# async def get_cache() -> aioredis.Redis:
+#     return aioredis.Redis(connection_pool=redis_pool)
 
 
 async def get_current_superuser_user(
