@@ -7,6 +7,7 @@ from alembic import context
 from alembic.script import ScriptDirectory
 from src.database import DATABASE_URL, BaseModel
 from src.models import *
+from src.admin.models import *
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
