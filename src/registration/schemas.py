@@ -34,9 +34,10 @@ class UserRegisterResponseSchema(BaseModel):
     first_name: str
     last_name: str
     # company: Optional[str] = None
-    mobile_number: str
+    mobile_number: Optional[str] = None
     user_image: Optional[str] = None
     type: Literal["admin", "seller", "customer"]
+    token: str
 
     class Config:
         from_attributes = True

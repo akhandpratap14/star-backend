@@ -3,7 +3,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from src.models import Reward, User
+from src.models import MerchantCoin, MerchantProfile, Reward, User
 from src.rewards.schemas import RewardCreate, RewardUpdate
 
 
@@ -22,11 +22,35 @@ async def create_reward(
     return reward
 
 
-async def get_all_rewards(db: AsyncSession, merchant_id: int):
+async def get_all_rewards_from_merchant(db: AsyncSession, merchant_id: int):
     query = select(Reward).where(Reward.merchant_id == merchant_id)
 
     result = await db.execute(query)
     return result.scalars().all()
+
+
+async def get_all_rewards(db: AsyncSession):
+    query = (
+        select(
+            Reward, MerchantProfile.spent_on, MerchantProfile.earn_coin, MerchantCoin.id
+        )
+        .join(MerchantProfile, Reward.merchant_id == MerchantProfile.merchant_id)
+        .join(MerchantCoin, Reward.merchant_id == MerchantCoin.merchant_id)
+        .where(Reward.is_deleted == False)
+    )
+
+    result = await db.execute(query)
+    rows = result.all()
+
+    rewards = []
+    for reward_obj, spent_on, earn_coin, merchant_coin_id in rows:
+        reward_dict = reward_obj.to_dict()
+        reward_dict["spent_on"] = spent_on
+        reward_dict["earn_coin"] = earn_coin
+        reward_dict["merchant_coin_id"] = merchant_coin_id
+        rewards.append(reward_dict)
+
+    return rewards
 
 
 async def update_reward(

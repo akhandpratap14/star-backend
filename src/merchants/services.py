@@ -1,5 +1,7 @@
 from io import BytesIO
 import qrcode
+from sqlalchemy import and_, exists
+from src.merchants.schemas import HomePageResponse, MerchantProfileResponse
 from src.models import CustomerWallet, MerchantProfile, Reward, Transaction, User
 from src.config import settings
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -76,3 +78,69 @@ async def get_offers_by_merchant_id(db: AsyncSession, merchant_id: int):
     query = select(Reward).where(Reward.merchant_id == merchant_id)
     result = await db.execute(query)
     return result.scalars().all()
+
+async def get_home_page_merchants(db: AsyncSession, limit: int = 5) -> list[MerchantProfileResponse]:
+    stmt = (
+        select(MerchantProfile)
+        .options(selectinload(MerchantProfile.reviews))
+        .where(filter_valid_merchants())
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    merchants = result.scalars().all()
+
+    return [
+        MerchantProfileResponse(
+            store_name=m.store_name,
+            image_url=m.image_url,
+            tags=m.tags or [],
+            earn_coin=m.earn_coin or 0,
+            reviews_count=len(m.reviews),
+            merchant_id=m.merchant_id,
+            address=m.address,
+            spent_on=m.spent_on,
+            about=m.about
+        )
+        for m in merchants
+    ]
+
+async def list_merchants_paginated(
+    db: AsyncSession, page: int = 1, per_page: int = 10
+) -> list[MerchantProfileResponse]:
+    
+    stmt = (
+        select(MerchantProfile)
+        .options(selectinload(MerchantProfile.reviews))
+        .where(filter_valid_merchants())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+    )
+    result = await db.execute(stmt)
+    merchants = result.scalars().all()
+
+    return [
+        MerchantProfileResponse(
+            store_name=m.store_name,
+            image_url=m.image_url,
+            tags=m.tags or [],
+            earn_coin=m.earn_coin or 0,
+            reviews_count=len(m.reviews),
+            merchant_id=m.merchant_id,
+            address=m.address,
+            spent_on=m.spent_on,
+            about=m.about
+        )
+        for m in merchants
+    ]
+
+
+
+
+def filter_valid_merchants():
+    return and_(
+        MerchantProfile.store_name.isnot(None),
+        MerchantProfile.image_url.isnot(None),
+        MerchantProfile.about.isnot(None),
+        exists().where(Reward.merchant_id == MerchantProfile.merchant_id)
+    )
+

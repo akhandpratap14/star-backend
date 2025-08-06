@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import ARRAY, Column, Integer, String
 from src.database import BaseModel, RemoveBaseFieldsMixin, metadata
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, date
@@ -45,11 +45,14 @@ class User(BaseModel):
     )
     first_name: Mapped[str] = mapped_column(String(150), default="")
     last_name: Mapped[str] = mapped_column(String(150), default="")
+
+    test: Mapped[str] = mapped_column(String(150), default="", nullable=True)
+
     username: Mapped[Optional[str]] = mapped_column(
         String(150), unique=True, nullable=True
     )
     email = Column(String, unique=True, index=True)
-    mobile_number = Column(String, unique=True, index=True)
+    mobile_number = Column(String, unique=True, index=True, nullable=True)
     password: Mapped[str] = mapped_column(String(128))
     last_login: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -123,12 +126,11 @@ class Seller(User):
     )
     customers = relationship(
         "Customer",
-        secondary=CustomerSeller.__table__,  # 👈 Fix here
+        secondary=CustomerSeller.__table__,  
         primaryjoin="Seller.id==CustomerSeller.seller_id",
         secondaryjoin="Customer.id==CustomerSeller.customer_id",
         viewonly=True,
     )
-
 
 class MerchantProfile(BaseModel):
     __tablename__ = "merchant_profiles"
@@ -138,6 +140,12 @@ class MerchantProfile(BaseModel):
         ForeignKey("users.id"), unique=True, index=True
     )
     store_name: Mapped[str] = mapped_column(String(255))
+    image_url: Mapped[Optional[str]] = mapped_column(String(1048), nullable=True)
+    about: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
+    tags: Mapped[List[str]] = mapped_column(ARRAY(String), default=list, nullable=True)
+    earn_coin: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
+    spent_on: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
+    address: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
 
     user = relationship("User", back_populates="merchant_profile")
 
@@ -147,6 +155,7 @@ class MerchantProfile(BaseModel):
         uselist=False,
     )
 
+    reviews = relationship("Review", back_populates="merchant", cascade="all, delete-orphan")
 
 class MerchantCoin(BaseModel):
     __tablename__ = "merchant_coins"
@@ -236,6 +245,7 @@ class Reward(BaseModel):
     description: Mapped[Optional[str]] = mapped_column(String(1048))
     required_coins: Mapped[int] = mapped_column(Integer)
     url: Mapped[Optional[str]] = mapped_column(String(1048))
+    image: Mapped[str] = mapped_column(String(1048), nullable=True)
 
 
 class RedeemRequest(BaseModel):
@@ -270,3 +280,19 @@ class CustomerMerchantLink(BaseModel):
             unique=True,
         ),
     )
+
+class Review(BaseModel):
+    __tablename__ = "reviews"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    merchant_id: Mapped[int] = mapped_column(ForeignKey("merchant_profiles.id"), index=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)  # 1 to 5
+    comment: Mapped[Optional[str]] = mapped_column(String(1024))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+    merchant = relationship("MerchantProfile", back_populates="reviews")
+    customer = relationship("Customer")
+
+
+

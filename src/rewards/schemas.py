@@ -20,6 +20,11 @@ class RewardUpdate(BaseModel):
 
 class RewardResponse(RewardCreate):
     id: int
+    image: str
+    spent_on: int
+    earn_coin: int
+    merchant_coin_id: int
+    merchant_id: int
 
     class Config:
         from_attribute = True

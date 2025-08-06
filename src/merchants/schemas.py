@@ -24,10 +24,23 @@ class AddSellerRequest(BaseModel):
 
 
 class MerchantProfileResponse(BaseModel):
-    id: int
     store_name: str
-    merchant_coin: MerchantCoinResponse
-    customer_wallet: CustomerWalletResponse
-
+    image_url: Optional[str]
+    tags: list[str]
+    earn_coin: int
+    reviews_count: int
+    merchant_id: int
+    address: Optional[str] = None
+    spent_on: Optional[int] = None
+    about: Optional[str] = None
     class Config:
         from_attributes = True
+
+
+class HomePageResponse(BaseModel):
+    status: bool
+    data: list[MerchantProfileResponse]
+
+class PaginatedMerchantsResponse(BaseModel):
+    status: bool
+    data: list[MerchantProfileResponse]

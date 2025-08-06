@@ -1,21 +1,30 @@
 from io import BytesIO
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.merchants.schemas import (
     AddSellerRequest,
     CustomerWalletResponse,
+    HomePageResponse,
     MerchantCoinResponse,
     MerchantProfileResponse,
+    PaginatedMerchantsResponse,
 )
+
+from sqlalchemy.orm import selectinload
+
 from src.merchants.services import (
     create_qr_code,
+    filter_valid_merchants,
+    get_home_page_merchants,
     get_merchant_profile_with_wallet,
     get_offers_by_merchant_id,
     get_transaction,
     get_user_with_merchant_profile,
+    list_merchants_paginated,
 )
-from src.models import CustomerSeller, User
+from src.models import CustomerSeller, MerchantProfile, User
 from src.database import get_async_session
 from fastapi import (
     APIRouter,
@@ -150,14 +159,73 @@ def list_added_sellers(
     return {"sellers": [seller.to_dict() for seller in customer.sellers]}
 
 
-@merchant_router.get("/search")
-def search_sellers_by_store_name(
+@merchant_router.get("/search", response_model=list[MerchantProfileResponse])
+async def search_sellers_by_store_name(
     query: str,
     db: AsyncSession = Depends(get_async_session),
 ):
-    sellers = (
-        db.query(User)
-        .filter(User.role == "seller", User.store_name.ilike(f"%{query}%"))
-        .all()
+    result = await db.execute(
+        select(MerchantProfile).where(
+            MerchantProfile.store_name.ilike(f"%{query}%")
+        )
     )
-    return {"results": [s.to_dict() for s in sellers]}
+    sellers = result.scalars().all()
+
+    return [
+        MerchantProfileResponse(
+            merchant_id=s.id,
+            store_name=s.store_name,
+            address=s.address,
+            image_url=s.image_url,
+            tags=s.tags,
+            earn_coin=s.earn_coin,
+            spent_on=s.spent_on,
+            reviews_count=0,  # or real count if available
+        )
+        for s in sellers
+    ]
+
+@merchant_router.get("/home", response_model=HomePageResponse)
+async def get_home_page(db: AsyncSession = Depends(get_async_session)):
+    merchants = await get_home_page_merchants(db)
+    return {"status": True, "data": merchants}
+
+@merchant_router.get("/all-merchants", response_model=PaginatedMerchantsResponse)
+async def list_merchants(
+    db: AsyncSession = Depends(get_async_session),
+    page: int = 1,
+    per_page: int = 10,
+):
+    merchants = await list_merchants_paginated(db, page, per_page)
+    return {"status": True, "data": merchants}
+
+
+@merchant_router.get("/shop-page")
+async def get_merchant_shop_page(
+    merchant_id: int, db: AsyncSession = Depends(get_async_session)
+) -> MerchantProfileResponse:
+    stmt = (
+        select(MerchantProfile)
+        .options(selectinload(MerchantProfile.reviews))
+        .where(
+            MerchantProfile.merchant_id == merchant_id,
+            filter_valid_merchants()
+        )
+    )
+    result = await db.execute(stmt)
+    merchant = result.scalars().first()
+
+    if not merchant:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Merchant not found")
+
+    return MerchantProfileResponse(
+        store_name=merchant.store_name,
+        image_url=merchant.image_url,
+        tags=merchant.tags or [],
+        earn_coin=merchant.earn_coin or 0,
+        reviews_count=len(merchant.reviews),
+        merchant_id=merchant.merchant_id,
+        address=merchant.address or "",
+        spent_on=merchant.spent_on or 0,
+        about=merchant.about
+    )
