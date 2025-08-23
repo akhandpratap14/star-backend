@@ -162,9 +162,9 @@ class MerchantCoin(BaseModel):
     merchant_id: Mapped[int] = mapped_column(
         ForeignKey("users.id"), unique=True, index=True
     )
-    coin_name: Mapped[str] = mapped_column(String(100))
-    symbol: Mapped[str] = mapped_column(String(10))
-    image: Mapped[Optional[str]] = mapped_column(String(1048))
+    coin_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    symbol: Mapped[str] = mapped_column(String(10), nullable=True)
+    image: Mapped[Optional[str]] = mapped_column(String(1048), nullable=True)
 
     transactions: Mapped[List["Transaction"]] = relationship(
         "Transaction", back_populates="merchant_coin"
