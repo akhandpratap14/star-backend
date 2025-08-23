@@ -12,7 +12,6 @@ from src.config import settings
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
-
 class AdminAuth(AuthenticationBackend):
 
     async def login(self, request: Request) -> bool:
@@ -31,7 +30,6 @@ class AdminAuth(AuthenticationBackend):
 
         access_token = create_access_token(
             subject=user_info,
-            expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
         )
 
         request.session.update({"token": f"{access_token}"})
