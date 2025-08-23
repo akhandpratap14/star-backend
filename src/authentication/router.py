@@ -13,17 +13,19 @@ from src.dependencies import get_current_user
 from src.database import get_async_session
 from fastapi.security import OAuth2PasswordRequestForm
 from src.models import User
-import jwt
 from fastapi import (
     APIRouter,
     BackgroundTasks,
     Cookie,
     Depends,
+    File,
     HTTPException,
     Response,
+    UploadFile,
     status,
 )
 from src.config import settings
+from src.utility.aws import delete_s3_file, upload_user_image
 
 auth_router = APIRouter(tags=["Authentication"])
 
@@ -71,71 +73,46 @@ async def user_info(current_user: User = Depends(get_current_user)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc)
         )
-
-
-@auth_router.get("/refresh", summary="Refresh the acces token through refresh toke")
-async def get_new_access_token_from_refresh_token(
-    refresh_token: Annotated[str, Cookie()],
-    response: Response,
+    
+@auth_router.post(
+    "/user/upload-image",
+    summary="Upload user profile image",
+)
+async def upload_user_image_api(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
     db_session: AsyncSession = Depends(get_async_session),
 ):
+    image_url: str | None = None
+
     try:
-        payload = jwt.decode(
-            refresh_token,
-            settings.JWT_REFRESH_SECRET_KEY,
-            algorithms=[settings.ENCRYPTION_ALGORITHM],
-        )
-        user_info: str = payload.get("sub")
-        if not user_info:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Could not validate credentials",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-    except jwt.ExpiredSignatureError:
+        image_url = await upload_user_image(current_user.id, file)
+
+        current_user.user_image = image_url
+        db_session.add(current_user)
+        await db_session.commit()
+        await db_session.refresh(current_user)
+
+        return {
+            "message": "Done",
+            "user_id": current_user.id,
+            "user_image": current_user.user_image,
+        }
+
+    except Exception as exc:
+
+        await db_session.rollback()
+
+        if image_url:
+            try:
+                await delete_s3_file(image_url)
+            except Exception as s3_exc:
+                print(f"Failed to delete uploaded image from S3: {s3_exc}")
+
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
-        )
-    except jwt.InvalidTokenError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Access Token"
-        )
-    except jwt.PyJWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
         )
 
-    user: User | None = await get_user_by_login_identifier(
-        db_session, user_info=user_info
-    )
 
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
 
-    if user.is_deleted:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User is not active",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
 
-    new_access_token = create_access_token(
-        subject=user_info,
-        expires_delta=timedelta(minutes=settings.NEW_ACCESS_TOKEN_EXPIRE_MINUTES),
-    )
-
-    response.set_cookie(
-        key="access_token",
-        value=new_access_token,
-        httponly=True,
-        samesite="none",
-        secure=True,
-    )
-
-    return "Access token has been successfully refreshed"
