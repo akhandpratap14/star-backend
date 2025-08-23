@@ -35,7 +35,7 @@ async def register_user(
 
         token: str = create_access_token(user_schema.email)
 
-        background_tasks.add_task(update_user_last_login, user=user)
+        # background_tasks.add_task(update_user_last_login, user=user)
 
         user_data = {
             **user.__dict__,

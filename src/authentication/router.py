@@ -52,7 +52,7 @@ async def login(
 
     token: str = create_access_token(user_info)
 
-    background_tasks.add_task(update_user_last_login, db_session, user=user)
+    # background_tasks.add_task(update_user_last_login, db_session, user=user)
 
     user_data = {
         **user.__dict__,
