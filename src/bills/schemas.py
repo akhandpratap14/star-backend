@@ -1,4 +1,5 @@
 from datetime import datetime
+from fastapi import UploadFile
 from pydantic import BaseModel, HttpUrl, Field
 from typing import Optional
 from enum import Enum
@@ -9,12 +10,10 @@ class BillStatus(str, Enum):
     approved = "approved"
     rejected = "rejected"
 
-
 class BillCreate(BaseModel):
     merchant_id: int
     bill_image: str
     bill_amount: int
-
 
 class BillUpdate(BaseModel):
     status: BillStatus

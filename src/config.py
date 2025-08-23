@@ -13,7 +13,7 @@ class GlobalSettings(BaseSettings):
     ENVIRONMENT: str = ""
     # app settings
     ALLOWED_ORIGINS: str = (
-        "https://api.starwards.com,https://starwards.com,https://www.starwards.com,http://127.0.0.1:3000,http://localhost:3000"
+        "https://api.scanpaisa.com,https://scanpaisa.com,https://www.scanpaisa.com,http://127.0.0.1:3000,http://localhost:3000"
     )
 
     DB_USER: str = ""
@@ -71,7 +71,7 @@ class TestSettings(GlobalSettings):
 
 
 class DevelopmentSettings(GlobalSettings):
-    APP_BASE_URL: str = os.environ.get("APP_BASE_URL", "https://staging.starwards.com")
+    APP_BASE_URL: str = os.environ.get("APP_BASE_URL", "https://api.scanpaisa.com")
     pass
 
 
@@ -79,7 +79,15 @@ class ProductionSettings(GlobalSettings):
 
     LOG_LEVEL: int = logging.INFO
 
-    APP_BASE_URL: str = os.environ.get("APP_BASE_URL", "https://starwards.com")
+    AWS_ACCESS_KEY: str = os.environ.get("AWS_ACCESS_KEY")
+
+    AWS_SECRET_KEY: str = os.environ.get("AWS_SECRET_KEY")
+
+    AWS_REGION: str = os.environ.get("AWS_REGION")
+
+    S3_BUCKET: str = os.environ.get("S3_BUCKET")
+
+    APP_BASE_URL: str = os.environ.get("APP_BASE_URL", "https://api.scanpaisa.com")
 
 
 def get_settings():

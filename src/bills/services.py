@@ -1,50 +1,76 @@
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.models import Bill, BillStatus, Transaction, User
-from src.bills.schemas import BillCreate, BillResponse, BillUpdate
+from src.models import Bill, BillStatus, MerchantCoin, MerchantProfile, Transaction, User
+from src.bills.schemas import BillResponse, BillUpdate
 from datetime import datetime
 from src.models import CustomerWallet
 from src.utility.utils import generate_transaction_reference
 
 
-def calculate_coins(bill_amount: float) -> int:
-    # 5 coins for every ₹10
-    return (int(bill_amount) // 10) * 5
+async def get_merchant_coins(db_session: AsyncSession, merchant_id: int):
+    stmt = (
+        select(MerchantProfile.earn_coin, MerchantProfile.spent_on)
+        .where(MerchantProfile.merchant_id == merchant_id)
+    )
+    result = await db_session.execute(stmt)
+    return result.one_or_none() 
 
+def calculate_coins(bill_amount: float, earn_coin: int, spent_on: int) -> int:
+    if not spent_on or spent_on <= 0:
+        return 0
+    return (int(bill_amount) // spent_on) * earn_coin
+
+async def get_merchant_coin(merchant_id: int, db_session: AsyncSession):
+    merchant_coin = await db_session.scalar(
+        select(MerchantCoin).where(MerchantCoin.merchant_id == merchant_id)
+    )
+    if not merchant_coin:
+        raise HTTPException(status_code=404, detail="Merchant coin not found")
+    
+    return merchant_coin.id
 
 async def create_bill(
-    db: AsyncSession, bill_data: BillCreate, current_user: User
-) -> Bill:
-    coins_earned = calculate_coins(bill_data.bill_amount)
+    db: AsyncSession, bill_data: dict, current_user: User
+) -> BillResponse:
 
-    bill = Bill(
-        customer_id=current_user.id,
-        merchant_id=bill_data.merchant_id,
-        bill_image=bill_data.bill_image,
-        bill_amount=bill_data.bill_amount,
-        status=BillStatus.pending,
-    )
-    db.add(bill)
-    await db.commit()
+    coins = await get_merchant_coins(db, merchant_id=bill_data["merchant_id"])
+
+    if not coins:
+        raise HTTPException(status_code=404, detail="Merchant profile not found")
+
+    earn_coin, spent_on = coins
+    coins_earned = calculate_coins(bill_data["bill_amount"], earn_coin, spent_on)
+
+    merchant_coin_id = await get_merchant_coin(bill_data["merchant_id"], db)
+
+    async with db.begin(): 
+        bill = Bill(
+            customer_id=current_user.id,
+            merchant_id=bill_data["merchant_id"],
+            bill_image=bill_data["bill_image"],
+            bill_amount=bill_data["bill_amount"],
+            status=BillStatus.pending,
+        )
+        db.add(bill)
+        await db.flush()  
+
+        transaction = Transaction(
+            customer_id=bill.customer_id,
+            merchant_id=bill.merchant_id,
+            description="Bill Submitted",
+            bill_id=bill.id,
+            coins_earned=coins_earned,
+            coins_redeemed=0,
+            transaction_reference=generate_transaction_reference(),
+            merchant_coin_id=merchant_coin_id, 
+            tag="earning",
+        )
+        db.add(transaction)
+
     await db.refresh(bill)
+    return BillResponse.model_validate(bill)
 
-    transaction = Transaction(
-        customer_id=bill.customer_id,
-        merchant_id=bill.merchant_id,
-        description="Bill Submitted",
-        bill_id=bill.id,
-        coins_earned=coins_earned,
-        coins_redeemed=0,
-        transaction_reference=generate_transaction_reference(),
-        merchant_coin_id=1,
-        tag="earning",
-    )
-    db.add(transaction)
-    await db.commit()
-
-    response = BillResponse.model_validate(bill)
-    return response
 
 
 async def get_all_bills(db: AsyncSession, user: User):

@@ -16,15 +16,12 @@ from src.registration.services import create_user, get_user_by_email_or_username
 
 registration_router = APIRouter(tags=["Registration"])
 
-
 @registration_router.post("/register", summary="Register User")
 async def register_user(
     background_tasks: BackgroundTasks,
     db_session: AsyncSession = Depends(get_async_session),
     user_schema: UserRegisterSchema = Depends(UserRegisterSchema),
 ):
-    
-    
 
     if await get_user_by_email_or_username(db_session, email=user_schema.email):
         raise HTTPException(
@@ -33,20 +30,22 @@ async def register_user(
         )
 
     try:
-        user: User = await create_user(db_session, user_schema)
+        async with db_session.begin(): 
+            user: User = await create_user(db_session, user_schema)
 
-    except Exception as excinfo:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=f"{excinfo}"
-        )
-    else:
-        token: str = create_access_token(user_schema.email)
+            token: str = create_access_token(user_schema.email)
 
+            background_tasks.add_task(update_user_last_login, db_session, user=user)
 
-        background_tasks.add_task(update_user_last_login, db_session, user=user)
-    
         user_data = {
             **user.__dict__,
             "token": token,
         }
-        return  UserRegisterResponseSchema(**user_data)
+        return UserRegisterResponseSchema(**user_data)
+
+    except Exception as excinfo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{excinfo}",
+        )
+

@@ -1,25 +1,39 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from src.dependencies import get_current_user
 from src.database import get_async_session
 from src.models import User
 from src.bills import services
-from src.bills.schemas import BillCreate, BillUpdate, BillResponse
+from src.bills.schemas import BillUpdate, BillResponse
+from src.utility.aws import upload_bill_image
 
 bill_router = APIRouter(tags=["Bills"])
 
 
 @bill_router.post("/bills", response_model=BillResponse, summary="Create a bill")
 async def create_bill(
-    bill_data: BillCreate,
+    merchant_id: int = Form(...),
+    bill_amount: int = Form(...),
+    bill_image: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_session),
 ):
     try:
+        # Call S3 upload util
+        s3_url = await upload_bill_image(current_user.id, bill_image)
+
+        bill_data = {
+            "merchant_id": merchant_id,
+            "bill_amount": bill_amount,
+            "bill_image": s3_url,  
+        }
+
         return await services.create_bill(db, bill_data, current_user)
+
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
 
 
 @bill_router.get("/bills", response_model=List[BillResponse], summary="List bills")
