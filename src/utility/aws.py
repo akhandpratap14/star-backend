@@ -6,9 +6,9 @@ from src.config import settings
 
 async def upload_user_image(user_id: int, file: UploadFile) -> str:
     """
-    Uploads user profile image to S3 (async)
+    Uploads user profile image to S3 (async), deletes previous profile image if exists
     """
-    file_extension = file.filename.split(".")[-1]
+    file_extension = file.filename.split(".")[-1].lower()
     key = f"users/{user_id}/profile.{file_extension}"
 
     session = aioboto3.Session()
@@ -18,7 +18,23 @@ async def upload_user_image(user_id: int, file: UploadFile) -> str:
         aws_secret_access_key=settings.AWS_SECRET_KEY,
         region_name=settings.AWS_REGION
     ) as s3:
-        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key)
+
+        response = await s3.list_objects_v2(
+            Bucket=settings.S3_BUCKET,
+            Prefix=f"users/{user_id}/profile."
+        )
+        if "Contents" in response:
+            for obj in response["Contents"]:
+                await s3.delete_object(Bucket=settings.S3_BUCKET, Key=obj["Key"])
+
+        content_type = {
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "png": "image/png",
+            "webp": "image/webp",
+        }.get(file_extension, "application/octet-stream")
+
+        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key, ExtraArgs={"ContentType": content_type})
 
     return f"https://{settings.S3_BUCKET}.s3.{settings.AWS_REGION}.amazonaws.com/{key}"
 
@@ -38,7 +54,17 @@ async def upload_bill_image(user_id: int, file: UploadFile) -> str:
         aws_secret_access_key=settings.AWS_SECRET_KEY,
         region_name=settings.AWS_REGION
     ) as s3:
-        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key)
+        
+        file_extension = file.filename.split(".")[-1].lower()
+
+        content_type = {
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "png": "image/png",
+            "webp": "image/webp",
+        }.get(file_extension, "application/octet-stream")
+
+        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key, ExtraArgs={"ContentType": content_type})
 
     return f"https://{settings.S3_BUCKET}.s3.{settings.AWS_REGION}.amazonaws.com/{key}"
 
