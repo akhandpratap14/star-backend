@@ -46,8 +46,6 @@ class User(BaseModel):
     first_name: Mapped[str] = mapped_column(String(150), default="")
     last_name: Mapped[str] = mapped_column(String(150), default="")
 
-    test: Mapped[str] = mapped_column(String(150), default="", nullable=True)
-
     username: Mapped[Optional[str]] = mapped_column(
         String(150), unique=True, nullable=True
     )
