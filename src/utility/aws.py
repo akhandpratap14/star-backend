@@ -18,7 +18,7 @@ async def upload_user_image(user_id: int, file: UploadFile) -> str:
         aws_secret_access_key=settings.AWS_SECRET_KEY,
         region_name=settings.AWS_REGION
     ) as s3:
-        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key, ExtraArgs={"ACL": "public-read"})
+        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key)
 
     return f"https://{settings.S3_BUCKET}.s3.{settings.AWS_REGION}.amazonaws.com/{key}"
 
@@ -38,7 +38,7 @@ async def upload_bill_image(user_id: int, file: UploadFile) -> str:
         aws_secret_access_key=settings.AWS_SECRET_KEY,
         region_name=settings.AWS_REGION
     ) as s3:
-        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key, ExtraArgs={"ACL": "public-read"})
+        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key)
 
     return f"https://{settings.S3_BUCKET}.s3.{settings.AWS_REGION}.amazonaws.com/{key}"
 
@@ -46,12 +46,12 @@ async def delete_s3_file(file_url: str) -> None:
     """
     Deletes a file from S3 given its full URL.
     """
-    # Extract the key from the URL
+
     bucket_url = f"https://{settings.S3_BUCKET}.s3.{settings.AWS_REGION}.amazonaws.com/"
     if not file_url.startswith(bucket_url):
         raise ValueError("Invalid S3 URL")
 
-    key = file_url[len(bucket_url):]  # get path after bucket URL
+    key = file_url[len(bucket_url):]  
 
     session = aioboto3.Session()
     async with session.client(
