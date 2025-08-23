@@ -33,9 +33,7 @@ async def get_merchant_coin(merchant_id: int, db_session: AsyncSession):
 async def create_bill(
     db: AsyncSession, bill_data: dict, current_user: User
 ) -> BillResponse:
-
     coins = await get_merchant_coins(db, merchant_id=bill_data["merchant_id"])
-
     if not coins:
         raise HTTPException(status_code=404, detail="Merchant profile not found")
 
@@ -44,7 +42,7 @@ async def create_bill(
 
     merchant_coin_id = await get_merchant_coin(bill_data["merchant_id"], db)
 
-    async with db.begin(): 
+    try:
         bill = Bill(
             customer_id=current_user.id,
             merchant_id=bill_data["merchant_id"],
@@ -53,7 +51,7 @@ async def create_bill(
             status=BillStatus.pending,
         )
         db.add(bill)
-        await db.flush()  
+        await db.flush() 
 
         transaction = Transaction(
             customer_id=bill.customer_id,
@@ -63,13 +61,19 @@ async def create_bill(
             coins_earned=coins_earned,
             coins_redeemed=0,
             transaction_reference=generate_transaction_reference(),
-            merchant_coin_id=merchant_coin_id, 
+            merchant_coin_id=merchant_coin_id,
             tag="earning",
         )
         db.add(transaction)
 
-    await db.refresh(bill)
-    return BillResponse.model_validate(bill)
+        await db.commit()   
+        await db.refresh(bill)
+
+        return BillResponse.model_validate(bill)
+
+    except Exception:
+        await db.rollback()
+        raise
 
 
 

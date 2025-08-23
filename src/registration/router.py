@@ -29,6 +29,7 @@ async def register_user(
         )
 
     try:
+
         user: User = await create_user(db_session, user_schema)
         await db_session.commit()   
 

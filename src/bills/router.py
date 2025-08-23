@@ -10,7 +10,6 @@ from src.utility.aws import upload_bill_image
 
 bill_router = APIRouter(tags=["Bills"])
 
-
 @bill_router.post("/bills", response_model=BillResponse, summary="Create a bill")
 async def create_bill(
     merchant_id: int = Form(...),
@@ -20,18 +19,20 @@ async def create_bill(
     db: AsyncSession = Depends(get_async_session),
 ):
     try:
-        # Call S3 upload util
         s3_url = await upload_bill_image(current_user.id, bill_image)
 
         bill_data = {
             "merchant_id": merchant_id,
             "bill_amount": bill_amount,
-            "bill_image": s3_url,  
+            "bill_image": s3_url,
         }
 
-        return await services.create_bill(db, bill_data, current_user)
+        bill = await services.create_bill(db, bill_data, current_user)
+
+        return bill
 
     except Exception as exc:
+        await db.rollback() 
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
 
