@@ -21,13 +21,9 @@ class UserAdmin(ModelView, model=User):
         User.email,
         User.first_name,
         User.last_name,
-        User.username,
-        User.uuid,
-        User.user_image,
         User.mobile_number,
         User.type,
-        User.is_deleted,
-        User.created_at,
+
     ]
 
     form_columns = [
@@ -37,11 +33,12 @@ class UserAdmin(ModelView, model=User):
         User.username,
         User.user_image,
         User.mobile_number,
+        User.password,
         User.type,
         User.is_deleted,
     ]
 
-    column_details_exclude_list = ["password", "merchant_profile"]
+    column_details_exclude_list = ["merchant_profile"]
     # form_excluded_columns = ["password"]
 
 
@@ -55,11 +52,9 @@ class SellerAdmin(ModelView, model=Seller):
         Seller.id,
         Seller.email,
         Seller.first_name,
-        Seller.last_name,
         Seller.username,
         Seller.mobile_number,
         Seller.type,
-        Seller.created_at,
     ]
 
     form_columns = [
@@ -69,9 +64,10 @@ class SellerAdmin(ModelView, model=Seller):
         Seller.username,
         Seller.mobile_number,
         Seller.type,
+        Seller.password
     ]
 
-    column_details_exclude_list = ["password", "merchant_profile"]
+    column_details_exclude_list = ["merchant_profile"]
     # form_excluded_columns = ["password"]
 
     # Optional filtering to only show sellers
