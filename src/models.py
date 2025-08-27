@@ -130,6 +130,14 @@ class Seller(User):
         viewonly=True,
     )
 
+    rewards = relationship("Reward", foreign_keys="Reward.merchant_id")
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name} ({self.email})"
+
+    def __repr__(self):
+        return f"<Seller {self.id}: {self.first_name} {self.last_name}>"
+
 class MerchantProfile(BaseModel):
     __tablename__ = "merchant_profiles"
 
@@ -244,8 +252,14 @@ class Reward(BaseModel):
     rewards_name: Mapped[str] = mapped_column(String(255))
     description: Mapped[Optional[str]] = mapped_column(String(1048))
     required_coins: Mapped[int] = mapped_column(Integer)
-    url: Mapped[Optional[str]] = mapped_column(String(1048))
+    url: Mapped[Optional[str]] = mapped_column(String(1048), nullable=True)
     image: Mapped[str] = mapped_column(String(1048), nullable=True)
+
+    merchant = relationship(
+        "Seller", 
+        foreign_keys=[merchant_id],
+        primaryjoin="and_(Reward.merchant_id == Seller.id, Seller.type == 'seller')"
+    )
 
 
 class RedeemRequest(BaseModel):

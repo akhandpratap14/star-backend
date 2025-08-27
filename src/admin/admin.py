@@ -207,20 +207,21 @@ class RewardAdmin(ModelView, model=Reward):
     category = "Rewards"
 
     column_list = [
-        "id",
-        "merchant_id",
-        "rewards_name",
-        "description",
-        "required_coins",
-        "url",
+        Reward.id,
+        Reward.merchant_id,
+        Reward.rewards_name,
+        Reward.description,
+        Reward.required_coins,
+        Reward.url,
     ]
 
     form_columns = [
-        "merchant_id",
-        "rewards_name",
-        "description",
-        "required_coins",
-        "url",
+        Reward.merchant_id,
+        Reward.rewards_name,
+        Reward.description,
+        Reward.required_coins,
+        Reward.url,
+        Reward.merchant
     ]
 
 
