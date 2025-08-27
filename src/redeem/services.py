@@ -29,6 +29,7 @@ async def create_redeem_request(
         customer_id=current_user.id,
         merchant_id=redeem_data.merchant_id,
         description="Redeem Request",
+        reward_id=redeem_data.reward_id,
         bill_id=None,
         coins_earned=0,
         coins_redeemed=redeem_data.redeem_amount,

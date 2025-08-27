@@ -233,6 +233,9 @@ class Transaction(BaseModel):
     bill_id: Mapped[int] = mapped_column(
         ForeignKey("bills.id"), unique=True, nullable=True
     )
+    reward_id: Mapped[Optional[int]] = mapped_column( 
+        ForeignKey("rewards.id"), nullable=True
+    )
     redeem_request_id: Mapped[int] = mapped_column(
         ForeignKey("redeem_request.id"), unique=True, nullable=True
     )
@@ -245,6 +248,9 @@ class Transaction(BaseModel):
     )
     merchant_coin: Mapped["MerchantCoin"] = relationship(
         "MerchantCoin", back_populates="transactions"
+    )
+    reward: Mapped[Optional["Reward"]] = relationship(
+        "Reward", back_populates="transactions"
     )
 
 
@@ -264,6 +270,9 @@ class Reward(BaseModel):
         back_populates="rewards",
         foreign_keys=[merchant_id],
         primaryjoin="and_(Reward.merchant_id == Seller.id, Seller.type == 'seller')"
+    )
+    transactions: Mapped[List["Transaction"]] = relationship(
+        "Transaction", back_populates="reward"
     )
 
 

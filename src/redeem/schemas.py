@@ -8,6 +8,7 @@ class RedeemRequestCreate(BaseModel):
     merchant_id: int
     redeem_amount: int
     merchant_coin_id: int
+    reward_id: int
 
 
 class RedeemRequestUpdate(BaseModel):

@@ -14,6 +14,7 @@ class TransactionOutForCustomer(BaseModel):
     status: str
     tag: str
     transaction_reference: str
+    reward_image: Optional[str] = None
 
     class Config:
         from_attribute = True
