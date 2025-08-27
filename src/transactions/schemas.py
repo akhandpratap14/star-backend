@@ -8,8 +8,8 @@ class TransactionOutForCustomer(BaseModel):
     description: Optional[str] = None
     coins_redeemed: int
     coins_earned: int
-    coin_name: str
-    coin_symbol: str
+    coin_name: Optional[str] = None 
+    coin_symbol: Optional[str] = None
     updated_at: datetime
     status: str
     tag: str

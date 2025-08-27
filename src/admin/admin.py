@@ -191,10 +191,6 @@ class TransactionAdmin(ModelView, model=Transaction):
         Transaction.coins_redeemed,
         Transaction.coins_earned,
         Transaction.description,
-        Transaction.tag,
-        Transaction.transaction_reference,
-        Transaction.bill_id,
-        Transaction.redeem_request_id,
     ]
 
     column_details_exclude_list = ["bill", "merchant_coin"]
