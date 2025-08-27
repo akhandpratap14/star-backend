@@ -1,5 +1,11 @@
-from fastapi import Request
+import io
+from fastapi import Request, UploadFile
+from markupsafe import Markup
+from sqlalchemy import delete, select
 from sqladmin import ModelView
+from src.database import async_session_maker
+from wtforms.fields import FileField
+from wtforms.validators import Optional
 
 from src.models import (
     Bill,
@@ -12,7 +18,8 @@ from src.models import (
     User,
     Transaction,
 )
-
+from src.utility.utils import get_hashed_password
+from src.utility.aws import upload_merchant_image
 
 class UserAdmin(ModelView, model=User):
     icon = "fa-solid fa-user"
@@ -39,7 +46,12 @@ class UserAdmin(ModelView, model=User):
     ]
 
     column_details_exclude_list = ["merchant_profile"]
-    # form_excluded_columns = ["password"]
+
+    async def on_model_change(self, form, model, is_created):
+
+        if form.password.data:  
+            model.password = get_hashed_password(form.password.data)
+        return model
 
 
 class SellerAdmin(ModelView, model=Seller):
@@ -64,18 +76,78 @@ class SellerAdmin(ModelView, model=Seller):
         Seller.username,
         Seller.mobile_number,
         Seller.type,
-        Seller.password
+        Seller.password,
+        Seller.is_deleted
     ]
 
-    column_details_exclude_list = ["merchant_profile"]
-    # form_excluded_columns = ["password"]
+    column_details_exclude_list = ["merchant_profile", "password"]
 
-    # Optional filtering to only show sellers
     def get_query(self, request):
         return super().get_query(request).where(Seller.type == "seller")
 
     def get_count_query(self, request):
         return super().get_count_query(request).where(Seller.type == "seller")
+
+    async def on_model_change(self, data: dict, model: Seller, is_created: bool, request: Request):
+
+        if "password" in data and data["password"]:
+            data["password"] = get_hashed_password(data["password"])
+        
+        data["type"] = "seller"
+
+    async def after_model_change(self, data: dict, model: Seller, is_created: bool, request: Request):
+        if is_created: 
+            async with async_session_maker() as session:
+
+                merchant_profile = MerchantProfile(
+                    merchant_id=model.id,
+                    store_name=None,
+                    image_url=None,
+                    about=None,
+                    tags=[],
+                    earn_coin=0,
+                    spent_on=0,
+                    address=None,
+                )
+                session.add(merchant_profile)
+
+                merchant_coin = MerchantCoin(
+                    merchant_id=model.id,
+                    coin_name=None,
+                    symbol=None,
+                    image=None,
+                )
+                session.add(merchant_coin)
+
+        else:
+
+            async with async_session_maker() as session:
+                if model.is_deleted:
+                    profile = await session.scalar(
+                        select(MerchantProfile).where(MerchantProfile.merchant_id == model.id)
+                    )
+                    if profile:
+                        profile.is_deleted = True
+
+                    coin = await session.scalar(
+                        select(MerchantCoin).where(MerchantCoin.merchant_id == model.id)
+                    )
+                    if coin:
+                        coin.is_deleted = True
+                else:
+                    profile = await session.scalar(
+                        select(MerchantProfile).where(MerchantProfile.merchant_id == model.id)
+                    )
+                    if profile:
+                        profile.is_deleted = False
+
+                    coin = await session.scalar(
+                        select(MerchantCoin).where(MerchantCoin.merchant_id == model.id)
+                    )
+                    if coin:
+                        coin.is_deleted = False
+
+                await session.commit()
 
 
 class TransactionAdmin(ModelView, model=Transaction):
@@ -183,30 +255,111 @@ class BillAdmin(ModelView, model=Bill):
         "status",
     ]
 
-
 class MerchantProfileAdmin(ModelView, model=MerchantProfile):
     icon = "fa-solid fa-id-badge"
     name = "Merchant Profile"
     name_plural = "Merchant Profiles"
     category = "Merchant"
 
+    can_delete = False  
+
     column_list = [
         "id",
         "merchant_id",
         "store_name",
+        MerchantProfile.image_url, 
     ]
+
+    column_labels = {
+        "image_url": "Profile Image"
+    }
+
+    form_overrides = {
+        'image_url': FileField 
+    }
+
+    form_args = {
+        'image_url': {
+            'label': 'Upload Profile Image',
+            'validators': [Optional()],
+            'render_kw': {'accept': 'image/*'}
+        }
+    }
 
     form_columns = [
-        "merchant_id",
-        "store_name",
+        MerchantProfile.store_name,
+        MerchantProfile.about, 
+        MerchantProfile.address,
+        MerchantProfile.earn_coin,
+        MerchantProfile.spent_on,
+        MerchantProfile.image_url,
     ]
 
+    column_formatters = {
+        MerchantProfile.image_url: lambda obj, prop: Markup(
+            f'<img src="{obj.image_url}" style="width:60px;height:60px;object-fit:cover;border-radius:4px;">' 
+            if obj.image_url else '<span style="color:#999;">No Image</span>'
+        )
+    }
+
+    column_formatters_detail = {
+        MerchantProfile.image_url: lambda obj, prop: Markup(
+            f'<div><img src="{obj.image_url}" style="max-width:300px;height:auto;border-radius:8px;"><br>'
+            f'<small style="color:#666;">Current: {obj.image_url}</small></div>' 
+            if obj.image_url else '<span style="color:#999;">No Image</span>'
+        )
+    }
+
+    async def update_model(self, request: Request, pk: int, data: dict):
+        """Handle update with file upload"""
+
+        profile_image = data.pop("image_url", None)
+
+        if profile_image and hasattr(profile_image, 'filename') and profile_image.filename:
+            try:
+                image_url = await upload_merchant_image(pk, profile_image) 
+                data["image_url"] = image_url
+                
+            except Exception as e:
+                current_profile = await self.get_one(pk)
+                data["image_url"] = current_profile.image_url if current_profile else None
+        else:
+            current_profile = await self.get_one(pk)
+            data["image_url"] = current_profile.image_url if current_profile else None
+        
+        print(f"Final data for database: {data}")
+
+        merchant_profile = await super().update_model(request, pk, data)
+        
+        return merchant_profile
+
+    async def insert_model(self, request: Request, data: dict):
+        """Handle creation with file upload"""
+
+        profile_image = data.pop("image_url", None)
+
+        data["image_url"] = None
+
+        merchant_profile = await super().insert_model(request, data)
+        
+        if profile_image and hasattr(profile_image, 'filename') and profile_image.filename:
+            try:
+                image_url = await upload_merchant_image(merchant_profile.merchant_id, profile_image)
+                merchant_profile.image_url = image_url
+                
+            except Exception as e:
+                print(f"Error uploading image: {e}")
+        
+        return merchant_profile
+        
 
 class MerchantCoinAdmin(ModelView, model=MerchantCoin):
     icon = "fa-solid fa-coins"
     name = "Merchant Coin"
     name_plural = "Merchant Coins"
     category = "Merchant"
+
+    can_delete = False  
 
     column_list = [
         "id",

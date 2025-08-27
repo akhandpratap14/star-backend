@@ -58,7 +58,7 @@ class User(BaseModel):
     type: Mapped[str] = mapped_column(String(50), nullable=False)
 
     merchant_profile = relationship(
-        "MerchantProfile", back_populates="user", uselist=False
+        "MerchantProfile", back_populates="user", uselist=False, cascade="all, delete-orphan",
     )
 
     # Indexes
@@ -107,7 +107,7 @@ class Customer(User):
     )
     sellers = relationship(
         "Seller",
-        secondary=CustomerSeller.__table__,  # 👈 Fix here
+        secondary=CustomerSeller.__table__,
         primaryjoin="Customer.id==CustomerSeller.customer_id",
         secondaryjoin="Seller.id==CustomerSeller.seller_id",
         viewonly=True,
@@ -135,9 +135,9 @@ class MerchantProfile(BaseModel):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     merchant_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"), unique=True, index=True
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
     )
-    store_name: Mapped[str] = mapped_column(String(255))
+    store_name: Mapped[str] = mapped_column(String(255), nullable=True)
     image_url: Mapped[Optional[str]] = mapped_column(String(1048), nullable=True)
     about: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
     tags: Mapped[List[str]] = mapped_column(ARRAY(String), default=list, nullable=True)
@@ -145,12 +145,14 @@ class MerchantProfile(BaseModel):
     spent_on: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     address: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
 
-    user = relationship("User", back_populates="merchant_profile")
+    user = relationship("User", back_populates="merchant_profile", passive_deletes=True)
 
     merchant_coin = relationship(
         "MerchantCoin",
         primaryjoin="MerchantProfile.merchant_id == foreign(MerchantCoin.merchant_id)",
         uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True
     )
 
     reviews = relationship("Review", back_populates="merchant", cascade="all, delete-orphan")
@@ -160,7 +162,7 @@ class MerchantCoin(BaseModel):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     merchant_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"), unique=True, index=True
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
     )
     coin_name: Mapped[str] = mapped_column(String(100), nullable=True)
     symbol: Mapped[str] = mapped_column(String(10), nullable=True)

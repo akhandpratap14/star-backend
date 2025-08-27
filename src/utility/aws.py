@@ -87,3 +87,38 @@ async def delete_s3_file(file_url: str) -> None:
         region_name=settings.AWS_REGION,
     ) as s3:
         await s3.delete_object(Bucket=settings.S3_BUCKET, Key=key)
+
+async def upload_merchant_image(merchant_id: int, file: UploadFile) -> str:
+    """
+    Uploads merchant profile image to S3 (async), deletes previous profile image if exists
+    """
+    file_extension = file.filename.split(".")[-1].lower()
+    key = f"merchants/{merchant_id}/profile.{file_extension}"
+
+    session = aioboto3.Session()
+    async with session.client(
+        "s3",
+        aws_access_key_id=settings.AWS_ACCESS_KEY,
+        aws_secret_access_key=settings.AWS_SECRET_KEY,
+        region_name=settings.AWS_REGION
+    ) as s3:
+
+        response = await s3.list_objects_v2(
+            Bucket=settings.S3_BUCKET,
+            Prefix=f"merchants/{merchant_id}/profile." 
+        )
+        if "Contents" in response:
+            for obj in response["Contents"]:
+                await s3.delete_object(Bucket=settings.S3_BUCKET, Key=obj["Key"])
+
+        content_type = {
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "png": "image/png",
+            "webp": "image/webp",
+        }.get(file_extension, "application/octet-stream")
+
+        await s3.upload_fileobj(file.file, settings.S3_BUCKET, key, ExtraArgs={"ContentType": content_type})
+
+    return f"https://{settings.S3_BUCKET}.s3.{settings.AWS_REGION}.amazonaws.com/{key}"
+

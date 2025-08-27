@@ -11,20 +11,21 @@ class UserRegisterSchema:
         first_name: str = Form(max_length=150),
         last_name: str = Form(max_length=150),
         username: Optional[str] = Form(None, max_length=150),
-        mobile_number: str = Form(None, max_length=150),
-        # company: Optional[str] = Form(None, max_length=150),
-        type: Literal["admin", "seller", "customer"] = Form(...),
+        mobile_number: Optional[str] = Form(None, max_length=150),
+        type: Literal["seller", "customer"] = Form(...),
+        store_name: Optional[str] = Form(None, max_length=255),  
     ):
         self.email = email
         self.password = password
         self.first_name = first_name
         self.last_name = last_name
         self.mobile_number = mobile_number
-        # self.company = company
-        self.type = type
         self.username = (
             username or f"{self.first_name.lower()}_{self.last_name.lower()}"
         )
+        self.type = type
+        self.store_name = store_name
+
 
 
 class UserRegisterResponseSchema(BaseModel):

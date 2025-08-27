@@ -29,13 +29,9 @@ async def register_user(
         )
 
     try:
-
         user: User = await create_user(db_session, user_schema)
-        await db_session.commit()   
 
         token: str = create_access_token(user_schema.email)
-
-        # background_tasks.add_task(update_user_last_login, user=user)
 
         user_data = {
             **user.__dict__,
@@ -44,10 +40,14 @@ async def register_user(
         return UserRegisterResponseSchema(**user_data)
 
     except Exception as excinfo:
-        await db_session.rollback() 
+        await db_session.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{excinfo}",
         )
+
+
+
+
 
 
