@@ -20,7 +20,7 @@ class RewardUpdate(BaseModel):
 
 class RewardResponse(RewardCreate):
     id: int
-    image: str
+    image: Optional[str] = None 
     spent_on: int
     earn_coin: int
     merchant_coin_id: int
