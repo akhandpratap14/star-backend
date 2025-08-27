@@ -88,19 +88,22 @@ class SellerAdmin(ModelView, model=Seller):
     def get_count_query(self, request):
         return super().get_count_query(request).where(Seller.type == "seller")
 
-    async def on_model_change(self, data: dict, model: Seller, is_created: bool, request: Request):
+    async def insert_model(self, request: Request, data: dict):
+        """Handle seller creation with related records"""
 
         if "password" in data and data["password"]:
             data["password"] = get_hashed_password(data["password"])
         
         data["type"] = "seller"
 
-    async def after_model_change(self, data: dict, model: Seller, is_created: bool, request: Request):
-        if is_created: 
-            async with async_session_maker() as session:
-
+        async with async_session_maker() as session:
+            try:
+                seller = Seller(**data)
+                session.add(seller)
+                await session.flush() 
+                
                 merchant_profile = MerchantProfile(
-                    merchant_id=model.id,
+                    merchant_id=seller.id,
                     store_name=None,
                     image_url=None,
                     about=None,
@@ -112,42 +115,54 @@ class SellerAdmin(ModelView, model=Seller):
                 session.add(merchant_profile)
 
                 merchant_coin = MerchantCoin(
-                    merchant_id=model.id,
+                    merchant_id=seller.id,
                     coin_name=None,
                     symbol=None,
                     image=None,
                 )
                 session.add(merchant_coin)
 
-        else:
-
-            async with async_session_maker() as session:
-                if model.is_deleted:
-                    profile = await session.scalar(
-                        select(MerchantProfile).where(MerchantProfile.merchant_id == model.id)
-                    )
-                    if profile:
-                        profile.is_deleted = True
-
-                    coin = await session.scalar(
-                        select(MerchantCoin).where(MerchantCoin.merchant_id == model.id)
-                    )
-                    if coin:
-                        coin.is_deleted = True
-                else:
-                    profile = await session.scalar(
-                        select(MerchantProfile).where(MerchantProfile.merchant_id == model.id)
-                    )
-                    if profile:
-                        profile.is_deleted = False
-
-                    coin = await session.scalar(
-                        select(MerchantCoin).where(MerchantCoin.merchant_id == model.id)
-                    )
-                    if coin:
-                        coin.is_deleted = False
-
                 await session.commit()
+                await session.refresh(seller)
+                return seller
+
+            except Exception as e:
+                await session.rollback()
+                raise e
+
+    async def update_model(self, request: Request, pk: int, data: dict):
+        """Handle seller update with related record updates"""
+
+        if "password" in data and data["password"]:
+            data["password"] = get_hashed_password(data["password"])
+        else:
+            data.pop("password", None)  # Don't update if empty
+
+        seller = await super().update_model(request, pk, data)
+
+        if "is_deleted" in data:
+            async with async_session_maker() as session:
+                try:
+                    is_deleted = data["is_deleted"]
+
+                    profile = await session.scalar(
+                        select(MerchantProfile).where(MerchantProfile.merchant_id == pk)
+                    )
+                    if profile:
+                        profile.is_deleted = is_deleted
+
+                    coin = await session.scalar(
+                        select(MerchantCoin).where(MerchantCoin.merchant_id == pk)
+                    )
+                    if coin:
+                        coin.is_deleted = is_deleted
+
+                    await session.commit()
+                    
+                except Exception as e:
+                    await session.rollback()
+        
+        return seller
 
 
 class TransactionAdmin(ModelView, model=Transaction):
