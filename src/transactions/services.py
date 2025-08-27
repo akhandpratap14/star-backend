@@ -1,3 +1,4 @@
+from enum import Enum
 from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,10 +7,18 @@ from typing import List, Optional
 from src.models import MerchantCoin, Transaction, User
 from src.transactions.schemas import TransactionOutForCustomer
 
+class FilterBy(str, Enum):
+    all = "all"
+    spent = "spent"
+    earning = "earning"
+
 
 async def get_all_transactions(
-    db: AsyncSession, user: User, filter_by: Optional[str] = None
+    db: AsyncSession,
+    user: User,
+    filter_by: FilterBy,
 ) -> List[TransactionOutForCustomer]:
+
     query = (
         select(Transaction, MerchantCoin)
         .join(MerchantCoin, Transaction.merchant_coin_id == MerchantCoin.id)
@@ -21,9 +30,9 @@ async def get_all_transactions(
         .where(Transaction.customer_id == user.id)
     )
 
-    if filter_by == "earning" or filter_by == "all" or filter_by is None:
+    if filter_by == FilterBy.earning:
         query = query.where(Transaction.tag == "earning")
-    elif filter_by == "spent" or filter_by == "all" or filter_by is None:
+    elif filter_by == FilterBy.spent:
         query = query.where(Transaction.tag == "spent")
 
     result = await db.execute(query)

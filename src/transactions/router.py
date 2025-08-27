@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,10 +13,14 @@ from src.transactions.services import (
 
 transaction_router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
-
+class FilterBy(str, Enum):
+    all = "all"
+    spent = "spent"
+    earning = "earning"
+    
 @transaction_router.get("/", response_model=List[TransactionOutForCustomer])
 async def show_transactions(
-    filter_by: Optional[str] = Query(None, enum=["bill", "redeem"]),
+    filter_by: FilterBy = Query(FilterBy.all),
     db: AsyncSession = Depends(get_async_session),
     current_user=Depends(get_current_user),
 ):
