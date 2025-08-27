@@ -19,11 +19,11 @@ async def get_all_transactions(
         )
     )
 
-    if filter_by == "earning":
+    if filter_by != "spent":
         query = query.where(
             and_(Transaction.customer_id == user.id, Transaction.tag == "earning")
         )
-    elif filter_by == "spent":
+    elif filter_by != "earning":
         query = (
             query.where(
                 and_(
@@ -42,7 +42,10 @@ async def get_all_transactions(
     transactions: List[TransactionOutForCustomer] = []
     for transaction, merchant_coin in records:
         reward_image = (
-            transaction.reward.image if filter_by == "spent" and transaction.reward else None
+            transaction.reward.image if filter_by != "earning" and transaction.reward else None
+        )
+        reward_name = (
+            transaction.reward.rewards_name if filter_by != "earning" and transaction.reward else None
         )
         transactions.append(
             TransactionOutForCustomer(
@@ -57,6 +60,7 @@ async def get_all_transactions(
                 status=get_transaction_status(transaction),
                 transaction_reference=transaction.transaction_reference,
                 reward_image=reward_image,
+                reward_name=reward_name
             )
         )
 
