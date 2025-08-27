@@ -16,25 +16,15 @@ async def get_all_transactions(
         .options(
             selectinload(Transaction.bill),
             selectinload(Transaction.redeem_request),
+            selectinload(Transaction.reward),
         )
+        .where(Transaction.customer_id == user.id)
     )
 
-    if filter_by != "spent":
-        query = query.where(
-            and_(Transaction.customer_id == user.id, Transaction.tag == "earning")
-        )
-    elif filter_by != "earning":
-        query = (
-            query.where(
-                and_(
-                    Transaction.customer_id == user.id,
-                    Transaction.tag == "spent",
-                )
-            )
-            .options(selectinload(Transaction.reward))  
-        )
-    else:
-        query = query.where(Transaction.customer_id == user.id)
+    if filter_by == "earning" or filter_by == "all" or filter_by is None:
+        query = query.where(Transaction.tag == "earning")
+    elif filter_by == "spent" or filter_by == "all" or filter_by is None:
+        query = query.where(Transaction.tag == "spent")
 
     result = await db.execute(query)
     records = result.all()
@@ -42,11 +32,16 @@ async def get_all_transactions(
     transactions: List[TransactionOutForCustomer] = []
     for transaction, merchant_coin in records:
         reward_image = (
-            transaction.reward.image if filter_by != "earning" and transaction.reward else None
+            transaction.reward.image
+            if transaction.tag == "spent" and transaction.reward
+            else None
         )
         reward_name = (
-            transaction.reward.rewards_name if filter_by != "earning" and transaction.reward else None
+            transaction.reward.rewards_name
+            if transaction.tag == "spent" and transaction.reward
+            else None
         )
+
         transactions.append(
             TransactionOutForCustomer(
                 id=transaction.id,
@@ -60,11 +55,13 @@ async def get_all_transactions(
                 status=get_transaction_status(transaction),
                 transaction_reference=transaction.transaction_reference,
                 reward_image=reward_image,
-                reward_name=reward_name
+                reward_name=reward_name,
             )
         )
 
     return transactions
+
+
 
 
 async def get_transactions_by_merchant_id_for_customer(
