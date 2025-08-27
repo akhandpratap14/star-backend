@@ -19,7 +19,7 @@ from src.models import (
     Transaction,
 )
 from src.utility.utils import get_hashed_password
-from src.utility.aws import upload_merchant_image
+from src.utility.aws import upload_merchant_image, upload_reward_image
 
 class UserAdmin(ModelView, model=User):
     icon = "fa-solid fa-user"
@@ -212,17 +212,86 @@ class RewardAdmin(ModelView, model=Reward):
         Reward.rewards_name,
         Reward.description,
         Reward.required_coins,
-        Reward.url,
+        Reward.image
     ]
+
+    form_overrides = {
+        'image': FileField 
+    }
+
+    form_args = {
+        'image_url': {
+            'label': 'Upload Profile Image',
+            'validators': [Optional()],
+            'render_kw': {'accept': 'image/*'}
+        }
+    }
 
     form_columns = [
         Reward.merchant_id,
         Reward.rewards_name,
         Reward.description,
         Reward.required_coins,
-        Reward.url,
-        Reward.merchant
+        Reward.merchant,
+        Reward.image
     ]
+
+    column_formatters = {
+        Reward.image: lambda obj, prop: Markup(
+            f'<img src="{obj.image}" style="width:60px;height:60px;object-fit:cover;border-radius:4px;">' 
+            if obj.image else '<span style="color:#999;">No Image</span>'
+        )
+    }
+
+    column_formatters_detail = {
+        Reward.image: lambda obj, prop: Markup(
+            f'<div><img src="{obj.image}" style="max-width:300px;height:auto;border-radius:8px;"><br>'
+            f'<small style="color:#666;">Current: {obj.image}</small></div>' 
+            if obj.image else '<span style="color:#999;">No Image</span>'
+        )
+    }
+
+    async def update_model(self, request: Request, pk: int, data: dict):
+        """Handle update with file upload"""
+
+        image = data.pop("image", None)
+
+        if image and hasattr(image, 'filename') and image.filename:
+            try:
+                image = await upload_reward_image(pk, image) 
+                data["image"] = image
+                
+            except Exception as e:
+                current_reward = await self.get_one(pk)
+                data["image"] = current_reward.image if current_reward else None
+        else:
+            current_reward = await self.get_one(pk)
+            data["image"] = current_reward.image if current_reward else None
+        
+        print(f"Final data for database: {data}")
+
+        merchant_reward = await super().update_model(request, pk, data)
+        
+        return merchant_reward
+
+    async def insert_model(self, request: Request, data: dict):
+        """Handle creation with file upload"""
+
+        image = data.pop("url", None)
+
+        data["image"] = None
+
+        merchant_reward = await super().insert_model(request, data)
+        
+        if merchant_reward and hasattr(merchant_reward, 'filename') and merchant_reward.filename:
+            try:
+                image = await upload_merchant_image(merchant_reward.merchant_id, merchant_reward)
+                merchant_reward.image = image
+                
+            except Exception as e:
+                print(f"Error uploading image: {e}")
+        
+        return merchant_reward
 
 
 class RedeemRequestAdmin(ModelView, model=RedeemRequest):

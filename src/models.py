@@ -130,7 +130,11 @@ class Seller(User):
         viewonly=True,
     )
 
-    rewards = relationship("Reward", foreign_keys="Reward.merchant_id")
+    rewards = relationship(
+        "Reward", 
+        back_populates="merchant",
+        foreign_keys="Reward.merchant_id"
+    )
 
     def __str__(self):
         return f"{self.first_name} {self.last_name} ({self.email})"
@@ -257,6 +261,7 @@ class Reward(BaseModel):
 
     merchant = relationship(
         "Seller", 
+        back_populates="rewards",
         foreign_keys=[merchant_id],
         primaryjoin="and_(Reward.merchant_id == Seller.id, Seller.type == 'seller')"
     )
