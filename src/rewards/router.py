@@ -39,10 +39,11 @@ async def list_rewards_from_merchant(
     
 @reward_router.get("/rewards", response_model=List[RewardResponse])
 async def list_rewards_from_merchant(
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_session),
 ):
     try:
-        all_rewards = await services.get_all_rewards(db)
+        all_rewards = await services.get_all_rewards(db, current_user.id)
         return all_rewards
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
