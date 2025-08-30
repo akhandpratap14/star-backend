@@ -25,7 +25,7 @@ async def create_reward(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
 
-@reward_router.get("/rewards/{merchant_id}", response_model=List[RewardResponse])
+@reward_router.get("/rewards/{merchant_id}/merchants", response_model=List[RewardResponse])
 async def list_rewards_from_merchant(
     merchant_id: int,
     current_user: User = Depends(get_current_user),
