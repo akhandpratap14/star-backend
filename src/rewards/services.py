@@ -21,12 +21,44 @@ async def create_reward(
     await db.refresh(reward)
     return reward
 
-
-async def get_all_rewards_from_merchant(db: AsyncSession, merchant_id: int):
-    query = select(Reward).where(Reward.merchant_id == merchant_id)
+async def get_all_rewards_from_merchant(db: AsyncSession, merchant_id: int, current_user_id: int):
+    query = (
+        select(
+            Reward,
+            MerchantProfile.spent_on,
+            MerchantProfile.earn_coin,
+            MerchantCoin.id,
+            MerchantProfile.store_name,
+            func.coalesce(CustomerWallet.total_coins, 0).label("total_coins")
+        )
+        .join(MerchantProfile, Reward.merchant_id == MerchantProfile.merchant_id)
+        .join(MerchantCoin, Reward.merchant_id == MerchantCoin.merchant_id)
+        .outerjoin(
+            CustomerWallet,
+            and_(
+                CustomerWallet.merchant_id == MerchantProfile.merchant_id,
+                CustomerWallet.customer_id == current_user_id
+            )
+        )
+        .where(Reward.is_deleted == False)
+        .where(Reward.merchant_id == merchant_id)   # ✅ yahan filter karega
+    )
 
     result = await db.execute(query)
-    return result.scalars().all()
+    rows = result.all()
+
+    rewards = []
+    for reward_obj, spent_on, earn_coin, merchant_coin_id, store_name, total_coins in rows:
+        reward_dict = reward_obj.to_dict()
+        reward_dict["spent_on"] = spent_on
+        reward_dict["earn_coin"] = earn_coin
+        reward_dict["merchant_coin_id"] = merchant_coin_id
+        reward_dict["merchant_store_name"] = store_name
+        reward_dict["customer_total_coins"] = total_coins
+        rewards.append(reward_dict)
+
+    return rewards
+
 
 async def get_all_rewards(db: AsyncSession, current_user_id: int):
     query = (
