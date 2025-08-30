@@ -242,5 +242,5 @@ async def get_merchant_shop_page(
         address=merchant.address or "",
         spent_on=merchant.spent_on or 0,
         about=merchant.about,
-        customer_total_coins=total_coins 
+        customer_total_coins=total_coins  or 0
     )
