@@ -33,7 +33,7 @@ class MerchantProfileResponse(BaseModel):
     address: Optional[str] = None
     spent_on: Optional[int] = None
     about: Optional[str] = None
-    customer_total_coins: Optional[int]
+    customer_total_coins: Optional[int] = 0
     class Config:
         from_attributes = True
 
