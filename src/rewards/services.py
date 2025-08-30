@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from src.models import CustomerWallet, MerchantCoin, MerchantProfile, Reward, User
 from src.rewards.schemas import RewardCreate, RewardUpdate
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, func
 
 async def create_reward(
     db: AsyncSession, reward_data: RewardCreate, current_user: User
@@ -28,7 +28,6 @@ async def get_all_rewards_from_merchant(db: AsyncSession, merchant_id: int):
     result = await db.execute(query)
     return result.scalars().all()
 
-
 async def get_all_rewards(db: AsyncSession, current_user_id: int):
     query = (
         select(
@@ -37,11 +36,11 @@ async def get_all_rewards(db: AsyncSession, current_user_id: int):
             MerchantProfile.earn_coin,
             MerchantCoin.id,
             MerchantProfile.store_name,
-            CustomerWallet.total_coins
+            func.coalesce(CustomerWallet.total_coins, 0).label("total_coins")
         )
         .join(MerchantProfile, Reward.merchant_id == MerchantProfile.merchant_id)
         .join(MerchantCoin, Reward.merchant_id == MerchantCoin.merchant_id)
-        .join(
+        .outerjoin(
             CustomerWallet,
             and_(
                 CustomerWallet.merchant_id == MerchantProfile.merchant_id,
