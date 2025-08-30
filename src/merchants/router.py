@@ -24,7 +24,7 @@ from src.merchants.services import (
     get_user_with_merchant_profile,
     list_merchants_paginated,
 )
-from src.models import CustomerSeller, MerchantProfile, User
+from src.models import CustomerSeller, CustomerWallet, MerchantCoin, MerchantProfile, User
 from src.database import get_async_session
 from fastapi import (
     APIRouter,
@@ -33,6 +33,8 @@ from fastapi import (
     status,
 )
 from src.dependencies import get_current_user
+from sqlalchemy import func
+
 
 merchant_router = APIRouter(tags=["Merchnat"])
 
@@ -202,7 +204,9 @@ async def list_merchants(
 
 @merchant_router.get("/shop-page")
 async def get_merchant_shop_page(
-    merchant_id: int, db: AsyncSession = Depends(get_async_session)
+    merchant_id: int,
+    db: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_user),
 ) -> MerchantProfileResponse:
     stmt = (
         select(MerchantProfile)
@@ -218,6 +222,16 @@ async def get_merchant_shop_page(
     if not merchant:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Merchant not found")
 
+    wallet_stmt = (
+        select(func.coalesce(CustomerWallet.total_coins, 0))
+        .where(
+            CustomerWallet.customer_id == current_user.id,
+            CustomerWallet.merchant_id == merchant_id
+        )
+    )
+    wallet_result = await db.execute(wallet_stmt)
+    total_coins = wallet_result.scalar() or 0
+
     return MerchantProfileResponse(
         store_name=merchant.store_name,
         image_url=merchant.image_url,
@@ -227,5 +241,6 @@ async def get_merchant_shop_page(
         merchant_id=merchant.merchant_id,
         address=merchant.address or "",
         spent_on=merchant.spent_on or 0,
-        about=merchant.about
+        about=merchant.about,
+        customer_total_coins=total_coins 
     )
