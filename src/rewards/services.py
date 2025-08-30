@@ -41,7 +41,7 @@ async def get_all_rewards_from_merchant(db: AsyncSession, merchant_id: int, curr
             )
         )
         .where(Reward.is_deleted == False)
-        .where(Reward.merchant_id == merchant_id)   # ✅ yahan filter karega
+        .where(Reward.merchant_id == merchant_id)
     )
 
     result = await db.execute(query)
