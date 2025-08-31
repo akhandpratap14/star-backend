@@ -320,20 +320,19 @@ class BillAdmin(ModelView, model=Bill):
 
     column_list = [
         "id",
-        "customer_id",
-        "merchant_id",
-        "bill_image",
-        "bill_amount",
-        "status",
-        "updated_at",
+        Bill.customer_id,
+        Bill.merchant_id,
+        Bill.bill_image,
+        Bill.bill_amount,
+        Bill.status,
+        Bill.updated_at,
     ]
 
     form_columns = [
-        "customer_id",
-        "merchant_id",
-        "bill_image",
-        "bill_amount",
-        "status",
+        Bill.customer_id,
+        Bill.merchant_id,
+        Bill.bill_image,
+        Bill.bill_amount,
     ]
 
 class MerchantProfileAdmin(ModelView, model=MerchantProfile):

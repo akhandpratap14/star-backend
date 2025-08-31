@@ -12,3 +12,4 @@ class AdminUser(BaseModel):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     username: Mapped[str] = mapped_column(String(150), unique=True)
     password: Mapped[str] = mapped_column(String(128))
+    user_type: Mapped[str] = mapped_column(String(128), nullable=True)
