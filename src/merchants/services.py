@@ -9,9 +9,9 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 
-async def create_qr_code(user):
-    link = f"{settings.APP_BASE_URL}/merchnat?id={user.id}&mm={user.merchant_profile.store_name}"
-    print(user.merchant_profile.store_name)
+async def create_qr_code(merchant: MerchantProfile):
+    link = f"{settings.APP_BASE_URL}/merchnat?id={merchant.id}&mm={merchant.store_name}"
+    print(merchant.store_name)
     print(link)
     qr = qrcode.QRCode(
         version=1,
@@ -34,9 +34,8 @@ async def create_qr_code(user):
 
 async def get_user_with_merchant_profile(user_id: int, db: AsyncSession):
     result = await db.execute(
-        select(User)
-        .options(selectinload(User.merchant_profile))
-        .where(User.id == user_id)
+        select(MerchantProfile)
+        .where(MerchantProfile.merchant_id == user_id)
     )
     return result.scalar_one_or_none()
 

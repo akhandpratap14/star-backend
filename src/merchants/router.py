@@ -46,10 +46,6 @@ async def merchant_qr(
 ):
     try:
         merchant = await get_user_with_merchant_profile(current_user.id, db_session)
-        print("DEBUG USER:", merchant.id, merchant.type)
-        print("DEBUG PROFILE:", merchant.merchant_profile)
-        if merchant.merchant_profile:
-            print("STORE NAME:", merchant.merchant_profile.store_name)
         result = await create_qr_code(merchant)
         qrCode = result["qr_code"]
         return StreamingResponse(
