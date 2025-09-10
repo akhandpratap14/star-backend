@@ -11,6 +11,8 @@ from sqlalchemy.orm import selectinload
 
 async def create_qr_code(user):
     link = f"{settings.APP_BASE_URL}/merchnat?id={user.id}&mm={user.merchant_profile.store_name}"
+    print(user.merchant_profile.store_name)
+    print(link)
     qr = qrcode.QRCode(
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_L,
