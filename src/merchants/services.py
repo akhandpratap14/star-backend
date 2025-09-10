@@ -9,7 +9,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 
-async def create_qr_code(user: User):
+async def create_qr_code(user):
     link = f"{settings.APP_BASE_URL}/merchnat?id={user.id}&mm={user.merchant_profile.store_name}"
     qr = qrcode.QRCode(
         version=1,
