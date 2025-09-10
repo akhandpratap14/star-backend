@@ -251,7 +251,8 @@ class RewardAdmin(ModelView, model=Reward):
         "merchant_id",     
         "rewards_name",   
         "description",    
-        "required_coins",  
+        "required_coins",
+        "image"  
     ]
 
     column_formatters = {
@@ -462,6 +463,7 @@ class MerchantProfileAdmin(ModelView, model=MerchantProfile):
         "address",  
         "earn_coin",
         "spent_on",
+        "image_url"
     ]
 
     form_columns = [
