@@ -1,7 +1,11 @@
+from http.client import HTTPException
 import io
+from typing import cast
 from fastapi import Request, UploadFile
 from markupsafe import Markup
+from src.redeem.services import refund_customer_wallet_on_discard_by_admin, update_customer_wallet_by_admin
 from sqlalchemy import delete, select
+from src.bills.services import update_customer_wallet
 from sqladmin import ModelView
 from src.database import async_session_maker
 from wtforms.fields import FileField
@@ -23,6 +27,9 @@ from src.utility.aws import upload_merchant_image, upload_reward_image
 
 class UserAdmin(ModelView, model=User):
     icon = "fa-solid fa-user"
+
+    can_delete = False  
+
     column_list = [
         User.id,
         User.email,
@@ -59,6 +66,8 @@ class SellerAdmin(ModelView, model=Seller):
     name = "Seller"
     name_plural = "Sellers"
     category = "Accounts"
+
+    can_delete = False  
 
     column_list = [
         Seller.id,
@@ -170,6 +179,10 @@ class TransactionAdmin(ModelView, model=Transaction):
     name = "Transaction"
     name_plural = "Transactions"
     category = "Finance"
+
+    can_delete = False 
+    can_create = False 
+
     column_list = [
         Transaction.id,
         Transaction.customer_id,
@@ -202,6 +215,8 @@ class RewardAdmin(ModelView, model=Reward):
     name_plural = "Rewards"
     category = "Rewards"
 
+    can_delete = False  
+
     column_list = [
         Reward.id,
         Reward.merchant_id,
@@ -230,6 +245,13 @@ class RewardAdmin(ModelView, model=Reward):
         Reward.required_coins,
         Reward.merchant,
         Reward.image
+    ]
+
+    form_edit_rules = [
+        "merchant_id",     
+        "rewards_name",   
+        "description",    
+        "required_coins",  
     ]
 
     column_formatters = {
@@ -296,20 +318,59 @@ class RedeemRequestAdmin(ModelView, model=RedeemRequest):
     name_plural = "Redeem Requests"
     category = "Rewards"
 
+    can_delete = False
+    can_create = False  
+
     column_list = [
-        "id",
-        "merchant_id",
-        "customer_id",
-        "redeem_amount",
-        "status",
+        RedeemRequest.id,
+        RedeemRequest.merchant_id,
+        RedeemRequest.customer_id,
+        RedeemRequest.redeem_amount,
+        RedeemRequest.status,
     ]
 
     form_columns = [
-        "merchant_id",
-        "customer_id",
-        "redeem_amount",
-        "status",
+        RedeemRequest.redeem_amount,
+        RedeemRequest.status,
     ]
+
+    async def update_model(self, request: Request, pk: int, data: dict):
+
+        async with async_session_maker() as session:
+            try:
+                redeem_id = int(pk)  
+
+                result = await session.execute(
+                    select(RedeemRequest).where(RedeemRequest.id == redeem_id)
+                )
+                current_record = result.scalar_one_or_none()
+                
+                if not current_record:
+                    raise HTTPException(status_code=404, detail="Redeem request not found")
+
+                if "status" in data and data["status"] == "discard":
+                    if current_record.status != "discard":
+                        await refund_customer_wallet_on_discard_by_admin(
+                            db=session,
+                            customer_id=current_record.customer_id,
+                            merchant_id=current_record.merchant_id,
+                            redeem_amount=current_record.redeem_amount,
+                        )
+
+                for key, value in data.items():
+                    setattr(current_record, key, value)
+
+                await session.commit()
+                await session.refresh(current_record)
+                return current_record
+                
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid ID format: {pk}")
+            except Exception as e:
+                await session.rollback()
+                print(f"Error updating: {e}")
+                raise
+
 
 
 class BillAdmin(ModelView, model=Bill):
@@ -317,6 +378,9 @@ class BillAdmin(ModelView, model=Bill):
     name = "Bill"
     name_plural = "Bills"
     category = "Rewards"
+
+    can_delete = False 
+    can_create = False #TODO 
 
     column_list = [
         "id",
@@ -331,9 +395,34 @@ class BillAdmin(ModelView, model=Bill):
     form_columns = [
         Bill.customer_id,
         Bill.merchant_id,
-        Bill.bill_image,
         Bill.bill_amount,
+        Bill.status
     ]
+
+    form_edit_rules = [    
+        "bill_amount",   
+        "status",
+    ]
+
+    async def update_model(self, request: Request, pk: int, data: dict):
+        bill = await super().update_model(request, pk, data)
+
+        if bill.status == "approved":
+            print('inside')
+            async with async_session_maker() as session:
+                try:
+                    await update_customer_wallet(
+                        db=session, 
+                        customer_id=bill.customer_id,
+                        merchant_id=bill.merchant_id,
+                        bill_amount=bill.bill_amount,
+                    )
+                    await session.commit()
+                except Exception as e:
+                    await session.rollback() 
+                    print(f"Error updating customer wallet: {e}")
+
+        return bill
 
 class MerchantProfileAdmin(ModelView, model=MerchantProfile):
     icon = "fa-solid fa-id-badge"
@@ -342,6 +431,7 @@ class MerchantProfileAdmin(ModelView, model=MerchantProfile):
     category = "Merchant"
 
     can_delete = False  
+    can_create = False
 
     column_list = [
         "id",
@@ -365,6 +455,14 @@ class MerchantProfileAdmin(ModelView, model=MerchantProfile):
             'render_kw': {'accept': 'image/*'}
         }
     }
+
+    form_edit_rules = [    
+        "store_name",   
+        "about",    
+        "address",  
+        "earn_coin",
+        "spent_on",
+    ]
 
     form_columns = [
         MerchantProfile.store_name,
@@ -440,6 +538,7 @@ class MerchantCoinAdmin(ModelView, model=MerchantCoin):
     category = "Merchant"
 
     can_delete = False  
+    can_create = False
 
     column_list = [
         "id",
@@ -462,6 +561,8 @@ class CustomerAdmin(ModelView, model=Customer):
     name = "Customer"
     name_plural = "Customers"
     category = "Accounts"
+
+    can_delete = False  
 
     column_list = [
         Customer.id,

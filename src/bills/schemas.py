@@ -8,7 +8,7 @@ from enum import Enum
 class BillStatus(str, Enum):
     pending = "pending"
     approved = "approved"
-    rejected = "rejected"
+    discard = "discard"
 
 class BillCreate(BaseModel):
     merchant_id: int

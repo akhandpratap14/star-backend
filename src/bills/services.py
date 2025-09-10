@@ -16,10 +16,11 @@ async def get_merchant_coins(db_session: AsyncSession, merchant_id: int):
     result = await db_session.execute(stmt)
     return result.one_or_none() 
 
-def calculate_coins(bill_amount: float, earn_coin: int, spent_on: int) -> int:
-    if not spent_on or spent_on <= 0:
-        return 0
-    return (int(bill_amount) // spent_on) * earn_coin
+def calculate_coins_partial(bill_amount: float, earn_coin: int, spent_on: int) -> float:
+    if spent_on <= 0 or earn_coin <= 0 or bill_amount <= 0:
+        return 0.0
+    coins = (bill_amount / spent_on) * earn_coin
+    return max(coins, 0.0)
 
 async def get_merchant_coin(merchant_id: int, db_session: AsyncSession):
     merchant_coin = await db_session.scalar(
@@ -38,7 +39,7 @@ async def create_bill(
         raise HTTPException(status_code=404, detail="Merchant profile not found")
 
     earn_coin, spent_on = coins
-    coins_earned = calculate_coins(bill_data["bill_amount"], earn_coin, spent_on)
+    coins_earned = calculate_coins_partial(bill_data["bill_amount"], earn_coin, spent_on)
 
     merchant_coin_id = await get_merchant_coin(bill_data["merchant_id"], db)
 
@@ -156,8 +157,22 @@ async def update_customer_wallet(
         )
         db.add(wallet)
         await db.flush()
+    
+    merchant_profile = await db.execute(
+        select(MerchantProfile.earn_coin, MerchantProfile.spent_on).where(
+            MerchantProfile.merchant_id == merchant_id
+        )
+    )
 
-    coins_to_add = calculate_coins(bill_amount)
+    mp = merchant_profile.one_or_none()
+
+    if not mp:
+        earn_coin, spent_on = 0, 0
+    else:
+        earn_coin, spent_on = mp[0], mp[1]
+
+    coins_to_add = calculate_coins_partial(bill_amount, earn_coin, spent_on)
+
     wallet.total_coins += coins_to_add
 
     await db.commit()
