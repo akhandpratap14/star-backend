@@ -16,6 +16,7 @@ class TransactionOutForCustomer(BaseModel):
     transaction_reference: str
     reward_image: Optional[str] = None
     reward_name: Optional[str] = None
+    bill_amount: int | None = None
 
     class Config:
         from_attribute = True

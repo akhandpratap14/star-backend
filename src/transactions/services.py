@@ -51,6 +51,12 @@ async def get_all_transactions(
             else None
         )
 
+        bill_amount = (
+            transaction.bill.bill_amount
+            if filter_by != FilterBy.spent and transaction.bill
+            else None
+        )
+
         transactions.append(
             TransactionOutForCustomer(
                 id=transaction.id,
@@ -65,13 +71,11 @@ async def get_all_transactions(
                 transaction_reference=transaction.transaction_reference,
                 reward_image=reward_image,
                 reward_name=reward_name,
+                bill_amount=bill_amount,
             )
         )
 
     return transactions
-
-
-
 
 async def get_transactions_by_merchant_id_for_customer(
     db: AsyncSession, current_user: User, merchant_id: int
