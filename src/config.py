@@ -1,7 +1,7 @@
 import logging
 import os
 from random import randint
-from typing import ClassVar
+from typing import ClassVar, Optional
 
 # import boto3
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,10 +20,10 @@ class GlobalSettings(BaseSettings):
     DB_PASSWORD: str = ""
     DB_HOST: str = ""
     DB_PORT: str = "5432"
-    DB_NAME: str = "starwards"
-    DB_SCHEMA: str = "starwards"
+    DB_NAME: str = "transaction_webhook"
+    DB_SCHEMA: str = "transaction_webhook"
     # specify single database url
-    DATABASE_URL: str | None = None
+    DATABASE_URL: Optional[str] = None
 
     # authentication related
     JWT_ACCESS_SECRET_KEY: str = (
